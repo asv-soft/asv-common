@@ -442,7 +442,7 @@ namespace Asv.Common
                 return new ArraySegment<T>([]);
             }
 
-            return _start < _end ? new ArraySegment<T>(_buffer, _end, 0) : new ArraySegment<T>(_buffer, 0, _end);
+            return _start < _end ? new ArraySegment<T>([]) : new ArraySegment<T>(_buffer, 0, _end);
         }
 
         #endregion
