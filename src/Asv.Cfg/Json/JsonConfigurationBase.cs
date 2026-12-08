@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Abstractions;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,8 @@ public abstract class JsonConfigurationBase : ConfigurationBase
     private readonly bool _sortKeysInFile;
     private readonly IDisposable _saveSubscribe;
     private readonly bool _deferredFlush;
+    private long _changeVersion;
+    private long _savedVersion;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="JsonConfigurationBase"/> class.
@@ -141,7 +144,7 @@ public abstract class JsonConfigurationBase : ConfigurationBase
         var jValue =
             _serializer.Deserialize<JToken>(jsonReader) ?? throw new InvalidOperationException();
         _values.AddOrUpdate(key, jValue, (_, _) => jValue);
-        _onNeedToSave.OnNext(Unit.Default);
+        RequestSave();
     }
 
     /// <inheritdoc />
@@ -149,60 +152,100 @@ public abstract class JsonConfigurationBase : ConfigurationBase
     {
         if (_values.TryRemove(key, out _))
         {
-            _onNeedToSave.OnNext(Unit.Default);
+            RequestSave();
         }
+    }
+
+    private void RequestSave()
+    {
+        Interlocked.Increment(ref _changeVersion);
+        _onNeedToSave.OnNext(Unit.Default);
     }
 
     private void InternalSaveChanges(Unit unit)
     {
         using (_sync.EnterScope())
         {
-            try
+            SavePendingChanges(throwOnError: !_deferredFlush);
+        }
+    }
+
+    /// <summary>
+    /// Saves pending changes without waiting for the deferred save timer.
+    /// </summary>
+    /// <param name="cancellationToken">A token to cancel before saving starts.</param>
+    /// <returns>A task that completes after saving or reports the error.</returns>
+    protected Task FlushPendingChangesAsync(CancellationToken cancellationToken)
+    {
+        return Task.Run(
+            () =>
             {
-                using (var stream = BeginSaveChanges())
+                using (_sync.EnterScope())
                 {
-                    using (
-                        var file = new StreamWriter(
-                            stream,
-                            new UTF8Encoding(false),
-                            1024,
-                            leaveOpen: true
-                        )
+                    ThrowIfDisposed();
+                    cancellationToken.ThrowIfCancellationRequested();
+                    SavePendingChanges(throwOnError: true);
+                }
+            },
+            cancellationToken
+        );
+    }
+
+    private void SavePendingChanges(bool throwOnError)
+    {
+        var version = Volatile.Read(ref _changeVersion);
+        if (version == _savedVersion)
+        {
+            return;
+        }
+
+        try
+        {
+            using (var stream = BeginSaveChanges())
+            {
+                using (
+                    var file = new StreamWriter(
+                        stream,
+                        new UTF8Encoding(false),
+                        1024,
+                        leaveOpen: true
                     )
-                    {
-                        if (_sortKeysInFile)
-                        {
-                            _serializer.Serialize(
-                                file,
-                                new SortedDictionary<string, JToken>(_values)
-                            );
-                        }
-                        else
-                        {
-                            _serializer.Serialize(file, _values);
-                        }
-
-                        file.Flush();
-                    }
-
-                    // this is to reduce file corruption
-                    if (stream is FileStream fileStream)
-                    {
-                        fileStream.Flush(true);
-                    }
-                }
-
-                EndSaveChanges();
-            }
-            catch (Exception e)
-            {
-                var ex = InternalPublishError(
-                    new ConfigurationException($"Error to serialize configuration and save it", e)
-                );
-                if (!_deferredFlush)
+                )
                 {
-                    throw ex;
+                    if (_sortKeysInFile)
+                    {
+                        _serializer.Serialize(file, new SortedDictionary<string, JToken>(_values));
+                    }
+                    else
+                    {
+                        _serializer.Serialize(file, _values);
+                    }
                 }
+
+                switch (stream)
+                {
+                    case FileStream fileStream:
+                        fileStream.Flush(flushToDisk: true);
+                        break;
+                    case FileSystemStream fileSystemStream:
+                        fileSystemStream.Flush(flushToDisk: true);
+                        break;
+                }
+            }
+
+            EndSaveChanges();
+
+            // A change made during the write is still pending.
+            _savedVersion = version;
+        }
+        catch (Exception e)
+        {
+            var error = InternalPublishError(
+                new ConfigurationException("Error to serialize configuration and save it", e)
+            );
+            if (throwOnError)
+            {
+                throw error;
             }
         }
     }

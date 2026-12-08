@@ -5,10 +5,12 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
 using R3;
 using Xunit;
 
@@ -82,6 +84,143 @@ namespace Asv.Cfg.Test
                     fileSystem: _fileSystem
                 );
             });
+        }
+
+        [Fact]
+        public async Task Configuration_Should_Replace_Main_File_By_Rename()
+        {
+            var directory = Directory.CreateTempSubdirectory();
+            var file = Path.Combine(directory.FullName, "settings.json");
+            try
+            {
+                using var cfg = new JsonOneFileConfiguration(file, true, null);
+                using var original = OperatingSystem.IsLinux()
+                    ? new StreamReader(File.OpenRead(file))
+                    : null;
+                using var watcher = new FileSystemWatcher(directory.FullName)
+                {
+                    NotifyFilter = NotifyFilters.FileName,
+                };
+                var replaced = new TaskCompletionSource(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                watcher.Renamed += (_, args) =>
+                {
+                    if (args.FullPath == file)
+                    {
+                        replaced.TrySetResult();
+                    }
+                };
+                watcher.EnableRaisingEvents = true;
+
+                cfg.Set("value", 42);
+
+                await replaced.Task.WaitAsync(
+                    TimeSpan.FromSeconds(5),
+                    TestContext.Current.CancellationToken
+                );
+                Assert.Equal(42, JObject.Parse(File.ReadAllText(file)).Value<int>("value"));
+                if (original is not null)
+                {
+                    Assert.Equal(
+                        "{}",
+                        await original.ReadToEndAsync(TestContext.Current.CancellationToken)
+                    );
+                }
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+
+        [Fact]
+        public async Task FlushAsync_Should_Save_Pending_Changes_Without_Waiting_For_The_Timer()
+        {
+            using var cfg = new JsonOneFileConfiguration(
+                GenerateTempFilePath(),
+                true,
+                TimeSpan.FromHours(1),
+                fileSystem: _fileSystem
+            );
+            var cancellationToken = TestContext.Current.CancellationToken;
+            cfg.Set("obsolete", true);
+            await cfg.FlushAsync(cancellationToken);
+
+            cfg.Remove("obsolete");
+            cfg.Set("value", 42);
+            Assert.True(
+                JObject.Parse(_fileSystem.File.ReadAllText(cfg.FileName)).Value<bool>("obsolete")
+            );
+
+            await cfg.FlushAsync(cancellationToken);
+
+            var saved = _fileSystem.File.ReadAllText(cfg.FileName);
+            var document = JObject.Parse(saved);
+            Assert.Null(document["obsolete"]);
+            Assert.Equal(42, document.Value<int>("value"));
+            Assert.Equal(saved, _fileSystem.File.ReadAllText(cfg.FileName + ".backup"));
+        }
+
+        [Fact]
+        public async Task FlushAsync_Should_Propagate_Save_Errors_And_Allow_Retry()
+        {
+            var directory = Directory.CreateTempSubdirectory();
+            var file = Path.Combine(directory.FullName, "settings.json");
+            try
+            {
+                using var cfg = new JsonOneFileConfiguration(file, true, TimeSpan.FromHours(1));
+                var cancellationToken = TestContext.Current.CancellationToken;
+                File.Delete(file);
+                Directory.CreateDirectory(file);
+                cfg.Set("value", 42);
+
+                await Assert.ThrowsAsync<ConfigurationException>(() =>
+                    cfg.FlushAsync(cancellationToken)
+                );
+                Assert.True(Directory.Exists(file));
+                Assert.Empty(directory.GetFiles("*.tmp"));
+
+                Directory.Delete(file);
+                await cfg.FlushAsync(cancellationToken);
+
+                Assert.Equal(42, JObject.Parse(File.ReadAllText(file)).Value<int>("value"));
+            }
+            finally
+            {
+                directory.Delete(recursive: true);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Dispose_Should_Save_Pending_Changes(bool asynchronous)
+        {
+            var cfg = new JsonOneFileConfiguration(
+                GenerateTempFilePath(),
+                true,
+                TimeSpan.FromHours(1),
+                fileSystem: _fileSystem
+            );
+            try
+            {
+                cfg.Set("value", 42);
+            }
+            finally
+            {
+                if (asynchronous)
+                {
+                    await cfg.DisposeAsync();
+                }
+                else
+                {
+                    cfg.Dispose();
+                }
+            }
+
+            var saved = JObject.Parse(_fileSystem.File.ReadAllText(cfg.FileName));
+            Assert.Equal(42, saved.Value<int>("value"));
         }
 
         [Fact]
