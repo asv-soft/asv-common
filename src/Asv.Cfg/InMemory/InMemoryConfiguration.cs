@@ -13,23 +13,26 @@ using ZLogger;
 
 namespace Asv.Cfg
 {
+    /// <summary>
+    /// Stores configuration values in memory.
+    /// </summary>
     public class InMemoryConfiguration(ILogger? logger = null) : ConfigurationBase
     {
-        
-
-        private readonly Dictionary<string, JToken> _values = new();
+        private readonly Dictionary<string, JToken> _values = new(ConfigurationMixin.DefaultKeyComparer);
         private readonly ReaderWriterLockSlim _rw = new(LockRecursionPolicy.SupportsRecursion);
         private readonly ILogger _logger = logger ?? NullLogger.Instance;
         private readonly Subject<ConfigurationException> _onError = new();
 
-        protected override IEnumerable<string> InternalSafeGetReservedParts() => Array.Empty<string>();
+        /// <inheritdoc />
+        protected override IEnumerable<string> InternalSafeGetReservedParts() => [];
 
+        /// <inheritdoc />
         protected override IEnumerable<string> InternalSafeGetAvailableParts()
         {
             try
             {
                 _rw.EnterReadLock();
-                return _values.Keys.ToImmutableArray();
+                return [.. _values.Keys];
             }
             finally
             {
@@ -37,6 +40,7 @@ namespace Asv.Cfg
             }
         }
 
+        /// <inheritdoc />
         protected override bool InternalSafeExist(string key)
         {
             try
@@ -48,10 +52,13 @@ namespace Asv.Cfg
             {
                 _rw.ExitReadLock();
             }
-            
         }
 
-        protected override TPocoType InternalSafeGet<TPocoType>(string key, Lazy<TPocoType> defaultValue)
+        /// <inheritdoc />
+        protected override TPocoType InternalSafeGet<TPocoType>(
+            string key,
+            Lazy<TPocoType> defaultValue
+        )
         {
             _rw.EnterUpgradeableReadLock();
             try
@@ -70,16 +77,17 @@ namespace Asv.Cfg
             {
                 _rw.ExitUpgradeableReadLock();
             }
-            
         }
 
-
+        /// <inheritdoc />
         protected override void InternalSafeSave<TPocoType>(string key, TPocoType value)
         {
             try
             {
                 _rw.EnterWriteLock();
-                var jValue = JsonConvert.DeserializeObject<JToken>(JsonConvert.SerializeObject(value));
+                var jValue = JsonConvert.DeserializeObject<JToken>(
+                    JsonConvert.SerializeObject(value)
+                );
                 Debug.Assert(jValue != null, nameof(jValue) + " != null");
                 _logger.ZLogTrace($"Set configuration key [{key}]");
                 _values[key] = jValue;
@@ -90,22 +98,23 @@ namespace Asv.Cfg
             }
         }
 
+        /// <inheritdoc />
         protected override void InternalSafeRemove(string key)
         {
             try
             {
                 _rw.EnterWriteLock();
                 _values.Remove(key);
-                
             }
             finally
             {
                 _rw.ExitWriteLock();
             }
         }
-        
+
         #region Dispose
 
+        /// <inheritdoc />
         protected override void Dispose(bool disposing)
         {
             if (disposing)
@@ -118,6 +127,7 @@ namespace Asv.Cfg
             base.Dispose(disposing);
         }
 
+        /// <inheritdoc />
         protected override async ValueTask DisposeAsyncCore()
         {
             await CastAndDispose(_rw);
@@ -129,9 +139,13 @@ namespace Asv.Cfg
             static async ValueTask CastAndDispose(IDisposable resource)
             {
                 if (resource is IAsyncDisposable resourceAsyncDisposable)
+                {
                     await resourceAsyncDisposable.DisposeAsync();
+                }
                 else
+                {
                     resource.Dispose();
+                }
             }
         }
 

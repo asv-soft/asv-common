@@ -1,35 +1,63 @@
 ![linkedin](https://github.com/user-attachments/assets/4fa5221e-7ae5-4b6b-98a8-1c1e39b49afb)
 
 # asv-common
-[![Deploy Nuget for Windows](https://github.com/asv-soft/asv-common/actions/workflows/nuget_windows.yml/badge.svg)](https://github.com/asv-soft/asv-common/actions/workflows/nuget_windows.yml)
 
-Provides common types and extensions for asv-based libraries
-## Async
-### SingleThreadTaskScheduler
-The SingleThreadTaskScheduler class is a custom implementation of TaskScheduler that schedules and executes tasks on a single thread. This means that all tasks scheduled to this scheduler will be executed sequentially on a single thread, rather than being distributed across multiple threads.
-### LockByKeyExecutor
-The purpose of the LockByKeyExecutor class is to ensure that only one asynchronous operation can execute at a time for a given key.
-## Reactive 
-### IRxValue
-The RxValue<TValue> class is a generic class that represents a reactive value that can be observed for changes. The class provides an observable interface through which subscribers can be notified of changes to the value.
-## Math
-### NormalRandom 
-The implementation uses the Marsaglia polar method, which generates normally distributed random variables by taking two independent random variables u and v uniformly distributed on the interval [-1,1) and transforming them into two independent random variables with a standard normal distribution.
-### PiecewiseLinearFunction
-This class represents a piecewise linear function that can be defined by a set of points.
-## Other
-### UintBitArray
-Represents a bit array
-### DepthFirstSearch
-This code implements a depth-first search algorithm to sort a directed acyclic graph represented as a dictionary of node keys and their corresponding array of adjacent nodes.
-### GeoPoint 
-The GeoPoint struct represents a geographic point on the earth's surface in terms of its latitude, longitude, and altitude. The Latitude property represents the north-south position of the point, the Longitude property represents the east-west position, and the Altitude property represents the height above sea level.
-### GeoPointLatitude & GeoPointLongitude
-Provides methods for parsing, validating, and printing latitude and longitude values
+[![NuGet version](https://img.shields.io/nuget/v/Asv.Common)](https://www.nuget.org/packages/Asv.Common)
+[![Build and tests](https://github.com/asv-soft/asv-common/actions/workflows/code-quality.yml/badge.svg?branch=main)](https://github.com/asv-soft/asv-common/actions/workflows/code-quality.yml)
+[![Documentation](https://github.com/asv-soft/asv-common/actions/workflows/docs.yml/badge.svg?branch=main)](https://asv.me/asv-common/)
+[![GitHub Packages](https://img.shields.io/badge/GitHub-Packages-blue?logo=github)](https://github.com/asv-soft/asv-common/pkgs/nuget/Asv.Common)
 
+A set of shared .NET libraries for ASV projects: core utilities, configuration,
+I/O, application modeling, data storage, and supporting infrastructure for tests.
 
-# asv-io
-Provides base input and output (I/O) port abstractions (TCP client\server, serial, udp) and binary serialization helpers
+## Documentation
 
+Read the [Asv.Common documentation](https://asv.me/asv-common/) for package
+overviews, configuration storage, I/O, application modeling, and development guides.
 
+## Libraries
 
+| Library            | Purpose                           | Main Functionality                                                                                                                                                                                                                                                           |
+|--------------------|-----------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Asv.Common`       | Common primitives and extensions. | `IDisposable`/`IAsyncDisposable` lifecycle helpers, async locks, keyed locks, concurrent collections, localized validation errors, math and geodesy helpers, angle types, CRC, time services, link indicators, CSV/text/table helpers, semantic versioning, and short GUIDs. |
+| `Asv.Cfg`          | Unified configuration layer.      | `IConfiguration`/`IConfigurationReader`, in-memory configuration, single-file JSON configuration, folder storage, package/ZIP storage, and versioned configuration files.                                                                                                    |
+| `Asv.Composition`  | Lightweight module composition.   | Module contracts based on `System.Composition`, named exports, dependency metadata, and helpers for composition containers.                                                                                                                                                  |
+| `Asv.IO`           | Protocol and I/O toolkit.         | Serial/TCP/UDP ports and endpoints, protocol connections, parsers, routers, message formatters, device and microservice abstractions, device explorer, binary/bit serializers, streams, visitable schemas, and compression helpers.                                          |
+| `Asv.Modeling`     | Application model primitives.     | Identifiers, hierarchy, ordering, focus, change tracking, routed events, navigation, layout management and persistence, undo/redo, and undo history.                                                                                                                         |
+| `Asv.Store`        | Persistent data storage.          | ASV package parts for metadata, arrays, dictionaries, key-value data, files, and time series; hierarchical file-system storage; list data files; JSON/MessagePack/XML formats; and CHIMP time-series encoding.                                                               |
+| `Asv.XUnit`        | Helper tools for xUnit v3.        | Attributes for local and manual tests, logger adapters for `ITestOutputHelper`.                                                                                                                                                                                              |
+| `Asv.Common.Shell` | Local utility project.            | Console commands and benchmarks for development.                                                                                                                                                                                                                             |
+
+## Build
+
+The solution targets .NET 10. Shared project settings, including the target
+framework and package version, are defined in `src/Directory.Build.props`.
+NuGet dependency versions are declared in the individual project files.
+
+```bash
+dotnet restore src/Asv.Common.slnx
+dotnet build src/Asv.Common.slnx
+dotnet test src/Asv.Common.slnx
+```
+
+## Project Structure
+
+```text
+src/
+  Asv.Common/       common primitives
+  Asv.Cfg/          configuration providers
+  Asv.Composition/  composition helpers
+  Asv.IO/           protocols, transport, and serialization
+  Asv.Modeling/     navigation, layout, events, and undo for models
+  Asv.Store/        package and hierarchical storage
+  Asv.XUnit/        test helpers
+  Asv.Common.Shell/ development commands and benchmarks
+```
+
+## Links
+
+- Documentation: [asv.me/asv-common](https://asv.me/asv-common/)
+- NuGet: [Asv.Common](https://www.nuget.org/packages/Asv.Common)
+- GitHub Packages: [Asv.Common](https://github.com/asv-soft/asv-common/pkgs/nuget/Asv.Common)
+- Repository: [asv-soft/asv-common](https://github.com/asv-soft/asv-common)
+- Issues: [GitHub Issues](https://github.com/asv-soft/asv-common/issues)

@@ -9,8 +9,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Asv.IO;
 
-
-
 public interface IProtocolBuilder
 {
     void SetLog(ILoggerFactory loggerFactory);
@@ -26,19 +24,30 @@ public interface IProtocolBuilder
     void ClearAll();
 }
 
-
-
-internal class ProtocolBuilder : IProtocolBuilder,IProtocolFeatureBuilder,IProtocolMessageFormatterBuilder,IProtocolParserBuilder,IProtocolPortBuilder
+internal class ProtocolBuilder
+    : IProtocolBuilder,
+        IProtocolFeatureBuilder,
+        IProtocolMessageFormatterBuilder,
+        IProtocolParserBuilder,
+        IProtocolEncoderBuilder,
+        IProtocolPortBuilder
 {
     private ILoggerFactory _loggerFactory;
     private TimeProvider _timeProvider;
     private IMeterFactory _meterFactory;
-    private readonly ImmutableArray<IProtocolFeature>.Builder _featureBuilder = ImmutableArray.CreateBuilder<IProtocolFeature>();
-    private readonly ImmutableDictionary<string, ParserFactoryDelegate>.Builder _parserBuilder = ImmutableDictionary.CreateBuilder<string, ParserFactoryDelegate>();
-    private readonly ImmutableArray<ProtocolInfo>.Builder _protocolInfoBuilder = ImmutableArray.CreateBuilder<ProtocolInfo>();
-    private readonly ImmutableDictionary<string, PortFactoryDelegate>.Builder _portBuilder = ImmutableDictionary.CreateBuilder<string, PortFactoryDelegate>();
-    private readonly ImmutableArray<PortTypeInfo>.Builder _portTypeInfoBuilder = ImmutableArray.CreateBuilder<PortTypeInfo>();
-    private readonly List<IProtocolMessageFormatter> _formatters = new();
+    private readonly ImmutableArray<IProtocolFeature>.Builder _featureBuilder =
+        ImmutableArray.CreateBuilder<IProtocolFeature>();
+    private readonly ImmutableDictionary<string, ParserFactoryDelegate>.Builder _parserBuilder =
+        ImmutableDictionary.CreateBuilder<string, ParserFactoryDelegate>();
+    private readonly ImmutableDictionary<string, EncoderFactoryDelegate>.Builder _encoderBuilder =
+        ImmutableDictionary.CreateBuilder<string, EncoderFactoryDelegate>();
+    private readonly ImmutableArray<ProtocolInfo>.Builder _protocolInfoBuilder =
+        ImmutableArray.CreateBuilder<ProtocolInfo>();
+    private readonly ImmutableDictionary<string, PortFactoryDelegate>.Builder _portBuilder =
+        ImmutableDictionary.CreateBuilder<string, PortFactoryDelegate>();
+    private readonly ImmutableArray<PortTypeInfo>.Builder _portTypeInfoBuilder =
+        ImmutableArray.CreateBuilder<PortTypeInfo>();
+    private readonly List<IProtocolMessageFormatter> _formatters = [];
 
     internal ProtocolBuilder()
     {
@@ -110,10 +119,12 @@ internal class ProtocolBuilder : IProtocolBuilder,IProtocolFeatureBuilder,IProto
             _protocolInfoBuilder.ToImmutable(),
             _portBuilder.ToImmutable(),
             _portTypeInfoBuilder.ToImmutable(),
-            [.._formatters.OrderBy(x => x.Order)],
+            [.. _formatters.OrderBy(x => x.Order)],
             _loggerFactory,
             _timeProvider,
-            _meterFactory);
+            _meterFactory,
+            _encoderBuilder.ToImmutable()
+        );
     }
 
     void IProtocolFeatureBuilder.Clear()
@@ -143,6 +154,18 @@ internal class ProtocolBuilder : IProtocolBuilder,IProtocolFeatureBuilder,IProto
         _formatters.Add(formatter);
     }
 
+    void IProtocolEncoderBuilder.Register(ProtocolInfo info, EncoderFactoryDelegate factory)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        ArgumentNullException.ThrowIfNull(factory);
+        _encoderBuilder.Add(info.Id, factory);
+    }
+
+    void IProtocolEncoderBuilder.Clear()
+    {
+        _encoderBuilder.Clear();
+    }
+
     public void Register(IProtocolFeature feature)
     {
         ArgumentNullException.ThrowIfNull(feature);
@@ -157,6 +180,7 @@ internal class ProtocolBuilder : IProtocolBuilder,IProtocolFeatureBuilder,IProto
     void IProtocolParserBuilder.Clear()
     {
         _parserBuilder.Clear();
+        _encoderBuilder.Clear();
         _protocolInfoBuilder.Clear();
     }
 

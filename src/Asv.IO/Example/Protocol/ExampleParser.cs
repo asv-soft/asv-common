@@ -1,20 +1,41 @@
 using System;
 using System.Buffers;
+using System.Threading.Tasks;
 
 namespace Asv.IO;
 
-public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> messageFactory, IProtocolContext context, IStatisticHandler? statisticHandler)
-    : ProtocolParser<ExampleMessageBase, byte>(messageFactory,context,statisticHandler)
+public class ExampleParser : ProtocolParser<ExampleMessageBase, byte>
 {
-    private const int MaxMessageSize = 255;
+    private const int MaxMessageSize = byte.MaxValue + 5;
     public const byte SyncByte = 0x0A;
-    
+
     private State _state = State.Sync;
-    private readonly byte[] _buffer = ArrayPool<byte>.Shared.Rent(MaxMessageSize);
+    private readonly ArrayPool<byte> _pool;
+    private readonly byte[] _buffer;
     private byte _size;
     private int _read;
 
+    public ExampleParser(
+        IProtocolMessageFactory<ExampleMessageBase, byte> messageFactory,
+        IProtocolContext context,
+        IStatisticHandler? statisticHandler
+    )
+        : this(messageFactory, context, statisticHandler, ArrayPool<byte>.Shared) { }
+
+    internal ExampleParser(
+        IProtocolMessageFactory<ExampleMessageBase, byte> messageFactory,
+        IProtocolContext context,
+        IStatisticHandler? statisticHandler,
+        ArrayPool<byte> pool
+    )
+        : base(messageFactory, context, statisticHandler)
+    {
+        _pool = pool;
+        _buffer = pool.Rent(MaxMessageSize);
+    }
+
     public override ProtocolInfo Info => ExampleProtocol.Info;
+
     private enum State
     {
         Sync,
@@ -22,10 +43,13 @@ public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> mess
         MessageId,
         Size,
         MessageData,
-        Crc
+        Crc,
     }
+
     public override bool Push(byte data)
     {
+        ThrowIfDisposed();
+
         // [SYNC:1][SENDER_ID:1][MSG_ID:1][PAYLOAD_SIZE:1][PAYLOAD:SIZE][CRC:1, RANGE=1..^1]
         switch (_state)
         {
@@ -71,7 +95,11 @@ public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> mess
                 try
                 {
                     var span = new ReadOnlySpan<byte>(_buffer, 0, _size + 5);
-                    InternalParsePacket(_buffer[2]/*MSG_ID*/, ref span, false);
+                    InternalParsePacket(
+                        _buffer[2], /*MSG_ID*/
+                        ref span,
+                        false
+                    );
                     return true;
                 }
                 catch (ProtocolParserException ex)
@@ -81,7 +109,7 @@ public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> mess
                 }
                 catch (Exception ex)
                 {
-                    InternalOnError(new ProtocolParserException(Info,"Parser ",ex));
+                    InternalOnError(new ProtocolParserException(Info, "Parser ", ex));
                     return false;
                 }
             default:
@@ -89,10 +117,9 @@ public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> mess
         }
     }
 
-    
-
     public override void Reset()
     {
+        ThrowIfDisposed();
         _state = State.Sync;
     }
 
@@ -100,8 +127,14 @@ public class ExampleParser(IProtocolMessageFactory<ExampleMessageBase,byte> mess
     {
         if (disposing)
         {
-            ArrayPool<byte>.Shared.Return(_buffer);
+            _pool.Return(_buffer);
         }
         base.Dispose(disposing);
+    }
+
+    protected override async ValueTask DisposeAsyncCore()
+    {
+        _pool.Return(_buffer);
+        await base.DisposeAsyncCore().ConfigureAwait(false);
     }
 }

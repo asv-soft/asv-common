@@ -11,13 +11,14 @@ namespace Asv.IO
     {
         private readonly CancellationTokenSource _disposeCancel = new();
         private readonly Subject<Exception> _onErrorSubject = new();
-        
+
         private readonly ITextStream _textStream;
         private readonly bool _disposeStream;
         private readonly TimeSpan _requestTimeout;
         private readonly IDisposable _sub1;
         private readonly IDisposable _sub2;
         private readonly Subject<JObject> _onData = new();
+        private int _disposed;
 
         public JsonStreamBase(ITextStream textStream, bool disposeStream, TimeSpan requestTimeout)
         {
@@ -25,7 +26,11 @@ namespace Asv.IO
             _disposeStream = disposeStream;
             _requestTimeout = requestTimeout;
             _sub1 = _textStream.OnError.Subscribe(_onErrorSubject.AsObserver());
-            _sub2 = _textStream.OnReceive.Select(SafeConvert).Where(x => x != null).Cast<JObject?,JObject>().Subscribe(_onData.AsObserver());
+            _sub2 = _textStream
+                .OnReceive.Select(SafeConvert)
+                .Where(x => x != null)
+                .Cast<JObject?, JObject>()
+                .Subscribe(_onData.AsObserver());
         }
 
         private JObject? SafeConvert(string s)
@@ -51,22 +56,39 @@ namespace Asv.IO
                 var str = JsonConvert.SerializeObject(data, Formatting.None);
                 await _textStream.Send(str, cancel).ConfigureAwait(false);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _onErrorSubject.OnNext(ex);
             }
         }
 
-        public async Task<JObject> RequestText(string request, Func<JObject, bool> responseFilter,
-            CancellationToken cancel)
+        public async Task<JObject> RequestText(
+            string request,
+            Func<JObject, bool> responseFilter,
+            CancellationToken cancel
+        )
         {
-            using var linkedCancel = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            using var linkedCancel = CancellationTokenSource.CreateLinkedTokenSource(
+                cancel,
+                _disposeCancel.Token
+            );
             linkedCancel.CancelAfter(_requestTimeout);
-            var tcs = new TaskCompletionSource<JObject>();
-            using var c1 = linkedCancel.Token.Register(tcs.SetCanceled);
-            using var subscribe = _onData.Where(responseFilter).Take(1).Subscribe(tcs.SetResult);
+            var tcs = new TaskCompletionSource<JObject>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            using var c1 = linkedCancel.Token.Register(() =>
+                tcs.TrySetCanceled(linkedCancel.Token)
+            );
+            using var subscribe = _onData
+                .Where(responseFilter)
+                .Take(1)
+                .Subscribe(value => tcs.TrySetResult(value));
             await SendText(request, linkedCancel.Token).ConfigureAwait(false);
-            return  await tcs.Task.ConfigureAwait(false);
+            return await tcs.Task.ConfigureAwait(false);
         }
 
         public async Task SendText(string data, CancellationToken cancel)
@@ -75,20 +97,35 @@ namespace Asv.IO
             {
                 await _textStream.Send(data, cancel).ConfigureAwait(false);
             }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _onErrorSubject.OnNext(ex);
             }
         }
 
-        public async Task<JObject> Request<TRequest>(TRequest request, Func<JObject, bool> responseFilter,
-            CancellationToken cancel)
+        public async Task<JObject> Request<TRequest>(
+            TRequest request,
+            Func<JObject, bool> responseFilter,
+            CancellationToken cancel
+        )
         {
-            using CancellationTokenSource linkedCancel = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            using CancellationTokenSource linkedCancel =
+                CancellationTokenSource.CreateLinkedTokenSource(cancel, _disposeCancel.Token);
             linkedCancel.CancelAfter(_requestTimeout);
-            var tcs = new TaskCompletionSource<JObject>();
-            using var c1 = linkedCancel.Token.Register(tcs.SetCanceled);
-            using var subscribe = _onData.Where(responseFilter).Take(1).Subscribe(tcs.SetResult);
+            var tcs = new TaskCompletionSource<JObject>(
+                TaskCreationOptions.RunContinuationsAsynchronously
+            );
+            using var c1 = linkedCancel.Token.Register(() =>
+                tcs.TrySetCanceled(linkedCancel.Token)
+            );
+            using var subscribe = _onData
+                .Where(responseFilter)
+                .Take(1)
+                .Subscribe(value => tcs.TrySetResult(value));
             await Send(request, linkedCancel.Token).ConfigureAwait(false);
             return await tcs.Task.ConfigureAwait(false);
         }
@@ -97,35 +134,53 @@ namespace Asv.IO
 
         public void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
             _disposeCancel.Cancel(false);
             _disposeCancel.Dispose();
             _onErrorSubject.Dispose();
             _onData.Dispose();
             if (_disposeStream)
+            {
                 _textStream.Dispose();
+            }
+
             _sub1.Dispose();
             _sub2.Dispose();
         }
 
         public async ValueTask DisposeAsync()
         {
-            _disposeCancel.Cancel(false);
-            await CastAndDispose(_disposeCancel);
-            await CastAndDispose(_onErrorSubject);
-            await CastAndDispose(_onData);
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+            await _disposeCancel.CancelAsync().ConfigureAwait(false);
+            await CastAndDispose(_disposeCancel).ConfigureAwait(false);
+            await CastAndDispose(_onErrorSubject).ConfigureAwait(false);
+            await CastAndDispose(_onData).ConfigureAwait(false);
             if (_disposeStream)
-                await _textStream.DisposeAsync();
-            await CastAndDispose(_sub1);
-            await CastAndDispose(_sub2);
+            {
+                await _textStream.DisposeAsync().ConfigureAwait(false);
+            }
+
+            await CastAndDispose(_sub1).ConfigureAwait(false);
+            await CastAndDispose(_sub2).ConfigureAwait(false);
 
             return;
 
             static async ValueTask CastAndDispose(IDisposable resource)
             {
                 if (resource is IAsyncDisposable resourceAsyncDisposable)
-                    await resourceAsyncDisposable.DisposeAsync();
+                {
+                    await resourceAsyncDisposable.DisposeAsync().ConfigureAwait(false);
+                }
                 else
+                {
                     resource.Dispose();
+                }
             }
         }
 
@@ -136,5 +191,4 @@ namespace Asv.IO
             throw new NotImplementedException();
         }
     }
-
 }

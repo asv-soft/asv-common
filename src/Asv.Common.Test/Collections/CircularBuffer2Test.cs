@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Xunit;
-using Asv.Common;
+
+namespace Asv.Common.Test.Collections;
 
 public class CircularBuffer2Tests
 {
@@ -141,7 +142,7 @@ public class CircularBuffer2Tests
 
         var array = buffer.ToArray();
 
-        Assert.Equal(new[] { 1, 2, 3 }, array);
+        Assert.Equal([1, 2, 3], array);
     }
 
     [Fact]
@@ -182,9 +183,8 @@ public class CircularBuffer2Tests
         }
 
         Assert.Equal(new[] { 1, 2, 3 }, items);
-        
     }
-    
+
     [Fact]
     public void CopyTo_ShouldCopyAllElements_WhenBufferIsNotWrapped()
     {
@@ -196,7 +196,7 @@ public class CircularBuffer2Tests
         Span<int> destination = new int[3];
         buffer.CopyTo(destination);
 
-        Assert.Equal(new[] { 1, 2, 3 }, destination.ToArray());
+        Assert.Equal([1, 2, 3], destination.ToArray());
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public class CircularBuffer2Tests
         Span<int> destination = new int[5];
         buffer.CopyTo(destination);
 
-        Assert.Equal(new[] { 3, 4, 5, 6, 7 }, destination.ToArray());
+        Assert.Equal([3, 4, 5, 6, 7], destination.ToArray());
     }
 
     [Fact]
@@ -233,9 +233,9 @@ public class CircularBuffer2Tests
         buffer.CopyTo(destination);
 
         // Check that the destination was not fully overwritten
-        Assert.Equal(new[] { 1, 2 }, destination.ToArray());
+        Assert.Equal([1, 2], destination.ToArray());
     }
-    
+
     [Fact]
     public void CopyTo_ShouldCopyOverflowedData()
     {
@@ -251,7 +251,7 @@ public class CircularBuffer2Tests
         buffer.CopyTo(destination);
 
         // Check that the destination was not fully overwritten
-        Assert.Equal(new[] { 2, 3 }, destination.ToArray());
+        Assert.Equal([2, 3], destination.ToArray());
     }
 
     [Fact]
@@ -278,7 +278,7 @@ public class CircularBuffer2Tests
         Span<int> destination = new int[5];
         buffer.CopyTo(destination);
 
-        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, destination.ToArray());
+        Assert.Equal([1, 2, 3, 4, 5], destination.ToArray());
     }
 
     [Fact]
@@ -291,6 +291,26 @@ public class CircularBuffer2Tests
         Span<int> destination = new int[5];
         buffer.CopyTo(destination);
 
-        Assert.Equal(new[] { 1, 2, 0, 0, 0 }, destination.ToArray());
+        Assert.Equal([1, 2, 0, 0, 0], destination.ToArray());
+    }
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void Indexer_NegativeIndex_ThrowsWithoutChangingContents(int index)
+    {
+        var buffer = new CircularBuffer2<int>(3);
+        buffer.PushBack(10);
+        buffer.PushBack(20);
+        buffer.PopFront();
+
+        Assert.Throws<IndexOutOfRangeException>(() => buffer[index]);
+        Assert.Throws<IndexOutOfRangeException>(() => buffer[index] = 99);
+        Assert.Equal(new[] { 20 }, buffer.ToArray());
+
+        buffer.PushBack(30);
+        buffer.PushBack(40);
+        Assert.Throws<IndexOutOfRangeException>(() => buffer[index]);
+        Assert.Throws<IndexOutOfRangeException>(() => buffer[index] = 99);
+        Assert.Equal(new[] { 20, 30, 40 }, buffer.ToArray());
     }
 }

@@ -8,85 +8,128 @@ using ZLogger;
 
 namespace Asv.IO;
 
-
-
-public sealed class ProtocolRouter:ProtocolConnection, IProtocolRouter
+public sealed class ProtocolRouter : ProtocolConnection, IProtocolRouter
 {
     private readonly ILogger<ProtocolRouter> _logger;
+    private readonly Lock _sync = new();
     private ImmutableArray<IProtocolPort> _ports = [];
     private readonly Subject<IProtocolPort> _portAdded = new();
     private readonly Subject<IProtocolPort> _portRemoved = new();
     private readonly Subject<IProtocolPort> _portUpdated = new();
 
-    internal ProtocolRouter(string id, IProtocolContext context, IStatisticHandler? statistic = null) 
+    internal ProtocolRouter(
+        string id,
+        IProtocolContext context,
+        IStatisticHandler? statistic = null
+    )
         : base(id, context, statistic)
     {
         _logger = context.LoggerFactory.CreateLogger<ProtocolRouter>();
     }
 
-    public override async ValueTask Send(IProtocolMessage message, CancellationToken cancel = default)
+    public override async ValueTask Send(
+        IProtocolMessage message,
+        CancellationToken cancel = default
+    )
     {
         ArgumentNullException.ThrowIfNull(message);
         if (IsDisposed)
         {
             return;
         }
-        
+
         cancel.ThrowIfCancellationRequested();
-        var newMessage = await InternalFilterTxMessage(message);
-        if (newMessage == null) return;
+        var newMessage = await InternalFilterTxMessage(message).ConfigureAwait(false);
+        if (newMessage == null)
+        {
+            return;
+        }
+
         var ports = _ports;
         foreach (var port in ports)
         {
-            await port.Send(message, cancel);
+            await port.Send(newMessage, cancel).ConfigureAwait(false);
         }
-        InternalPublishTxMessage(message);
+        InternalPublishTxMessage(newMessage);
     }
 
     public Observable<IProtocolPort> PortUpdated => _portUpdated;
 
     public IProtocolPort AddPort(Uri connectionString)
     {
+        ThrowIfDisposed();
         if (!Context.PortFactory.TryGetValue(connectionString.Scheme, out var factory))
         {
             throw new InvalidOperationException($"Port scheme {connectionString.Scheme} not found");
         }
         var port = factory(connectionString, Context, StatisticHandler);
-        
-        // we don't need to dispose the port because it will be disposed when the router or port is disposed
-        port.OnRxMessage.Subscribe(InternalPublishRxMessage);
-        port.IsEnabled.Subscribe(port, (_, value) => _portUpdated.OnNext(value));
-        
-        ImmutableArray<IProtocolPort> after, before;
-        do
+        try
         {
-            before = _ports;
-            after = before.Add(port);    
+            lock (_sync)
+            {
+                ThrowIfDisposed();
+                _ports = _ports.Add(port);
+
+                // The owned port releases these subscriptions when it is disposed.
+                if (port is ProtocolConnection connection)
+                {
+                    connection.SubscribeRx(InternalPublishRxMessageAsync);
+                }
+                else
+                {
+                    port.OnRxMessage.Subscribe(InternalPublishRxMessage);
+                }
+                port.IsEnabled.Subscribe(port, (_, value) => PublishPortUpdated(value));
+                ThrowIfDisposed();
+                if (port.Config.IsEnabled && _ports.Contains(port))
+                {
+                    port.Enable();
+                }
+                ThrowIfDisposed();
+                if (_ports.Contains(port))
+                {
+                    _portAdded.OnNext(port);
+                }
+            }
+            _logger.ZLogInformation($"{this} add {port}");
+            return port;
         }
-        // check if the value is changed by another thread while we are adding the endpoint
-        while (ImmutableInterlocked.InterlockedCompareExchange(ref _ports, after, before) != before);
-        _logger.ZLogInformation($"{this} add {port}");
-        if (port.Config.IsEnabled == true)
+        catch
         {
-            port.Enable();
+            lock (_sync)
+            {
+                _ports = _ports.Remove(port);
+            }
+            port.Dispose();
+            throw;
         }
-        _portAdded.OnNext(port);
-        return port;
     }
 
-    
+    private void PublishPortUpdated(IProtocolPort port)
+    {
+        lock (_sync)
+        {
+            if (!IsDisposed && _ports.Contains(port))
+            {
+                _portUpdated.OnNext(port);
+            }
+        }
+    }
 
     public void RemovePort(IProtocolPort port)
     {
-        ImmutableArray<IProtocolPort> before,after;
-        do
+        lock (_sync)
         {
-            before = _ports;
-            after = before.Remove(port);    
+            if (!_ports.Contains(port))
+            {
+                return;
+            }
+            _ports = _ports.Remove(port);
+            if (!IsDisposed)
+            {
+                _portRemoved.OnNext(port);
+            }
         }
-        // check if the value is changed by another thread while we are removing the endpoint
-        while (ImmutableInterlocked.InterlockedCompareExchange(ref _ports, after, before) != before);
-        _portRemoved.OnNext(port);
         port.Dispose();
         _logger.ZLogInformation($"{this} remove {port}");
     }
@@ -105,56 +148,63 @@ public sealed class ProtocolRouter:ProtocolConnection, IProtocolRouter
 
     #region Dispose
 
-    protected override void Dispose(bool disposing)
+    private ImmutableArray<IProtocolPort> RemoveAllPorts()
     {
-        if (disposing)
+        lock (_sync)
         {
-            ImmutableArray<IProtocolPort> before, after;
-            do
-            {
-                before = _ports;
-                after = ImmutableArray<IProtocolPort>.Empty;
-            }
-            // check if the value is changed by another thread while we are removing the endpoint
-            while (ImmutableInterlocked.InterlockedCompareExchange(ref _ports, after, before) != before);
-            
-            foreach (var port in _ports)
-            {
-                _portRemoved.OnNext(port);
-                port.Dispose();
-            }
+            var ports = _ports;
+            _ports = [];
+            return ports;
+        }
+    }
+
+    private void DisposeObservables()
+    {
+        lock (_sync)
+        {
             _portUpdated.Dispose();
             _portAdded.Dispose();
             _portRemoved.Dispose();
-            _logger.ZLogTrace($"{this} disposed");
         }
+    }
 
-        base.Dispose(disposing);
+    protected override void Dispose(bool disposing)
+    {
+        try
+        {
+            if (disposing)
+            {
+                foreach (var port in RemoveAllPorts())
+                {
+                    _portRemoved.OnNext(port);
+                    port.Dispose();
+                }
+                DisposeObservables();
+                _logger.ZLogTrace($"{this} disposed");
+            }
+        }
+        finally
+        {
+            base.Dispose(disposing);
+        }
     }
 
     protected override async ValueTask DisposeAsyncCore()
     {
-       
-        ImmutableArray<IProtocolPort> before,after;
-        do
+        try
         {
-            before = _ports;
-            after = ImmutableArray<IProtocolPort>.Empty;
+            foreach (var port in RemoveAllPorts())
+            {
+                _portRemoved.OnNext(port);
+                await port.DisposeAsync().ConfigureAwait(false);
+            }
+            DisposeObservables();
         }
-        // check if the value is changed by another thread while we are removing the endpoint
-        while (ImmutableInterlocked.InterlockedCompareExchange(ref _ports, after, before) != before);
-        foreach (var port in _ports)
+        finally
         {
-            _portRemoved.OnNext(port);
-            await port.DisposeAsync();
+            await base.DisposeAsyncCore().ConfigureAwait(false);
         }
-        _portUpdated.Dispose();
-        _portAdded.Dispose();
-        _portRemoved.Dispose();
-        await base.DisposeAsyncCore();
     }
 
     #endregion
-    
-   
 }

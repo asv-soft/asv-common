@@ -1,26 +1,26 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <FileVersion>$(ProductVersion)</FileVersion>
-    <Version>$(ProductVersion)</Version>
-    <PackageVersion>$(ProductVersion)</PackageVersion>
-    <Authors>https://github.com/asv-soft</Authors>
-    <Company>https://github.com/asv-soft</Company>
-    <Copyright>https://github.com/asv-soft</Copyright>
-    <PackageProjectUrl>https://github.com/asv-soft/asv-common</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/asv-soft/asv-common</RepositoryUrl>
-    <PackageTags />
-    
+    <PackageTags>asv;common;utilities;extensions</PackageTags>
     <Description>Provides common types and extensions for asv-based libraries</Description>
     <PackageIcon>asv-common-128.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Nullable>enable</Nullable>
-    <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
     <DocumentationFile>bin\Release\Asv.Common.xml</DocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Geodesy" Version="4.1.0" />
+    <PackageReference Include="R3" Version="1.3.1" />
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="StyleCop.Analyzers" Version="1.1.118">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
   <ItemGroup>
     <None Include="..\..\img\asv-common-128.png">
       <Pack>True</Pack>
@@ -30,9 +30,6 @@
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="R3" Version="$(R3Version)" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Update="RS.resx">

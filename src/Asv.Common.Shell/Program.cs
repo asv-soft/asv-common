@@ -3,7 +3,7 @@ using ConsoleAppFramework;
 
 namespace Asv.Common.Shell;
 
-class Program
+static class Program
 {
     static async Task Main(string[] args)
     {
@@ -11,6 +11,8 @@ class Program
         Console.OutputEncoding = Encoding.UTF8;
         var app = ConsoleApp.Create();
         app.Add<TcpTest>();
+        app.Add<SerialCommand>();
+        app.Add<LayoutStoreBenchmarkCommand>();
         await app.RunAsync(args);
     }
 }

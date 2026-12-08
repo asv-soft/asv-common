@@ -1,14 +1,39 @@
 <Project>
   <PropertyGroup>
-    <ProductVersion>3.2.1</ProductVersion>
-    <DotNetVersion>9.0.3</DotNetVersion>
-    <DotNextVersion>5.19.1</DotNextVersion>
-    <R3Version>1.2.9</R3Version>
-    <R3Collections>3.3.3</R3Collections>
-    <NewtonsoftJsonVersion>13.0.3</NewtonsoftJsonVersion>
-    <ZLoggerVersion>2.5.5</ZLoggerVersion>
-    <DeepEqualVersion>4.2.1</DeepEqualVersion>
-    <AutoFixtureVersion>4.18.1</AutoFixtureVersion>
-    <SystemIOAbstractionsVersion>21.0.29</SystemIOAbstractionsVersion>
+    <ProductVersion>3.7.4</ProductVersion>
+    <TargetFramework>net10.0</TargetFramework>
+    <FileVersion>$(ProductVersion)</FileVersion>
+    <Version>$(ProductVersion)</Version>
+    <PackageVersion>$(ProductVersion)</PackageVersion>
+    <Authors>https://github.com/asv-soft</Authors>
+    <Company>https://github.com/asv-soft</Company>
+    <Copyright>https://github.com/asv-soft</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/asv-soft/asv-common</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/asv-soft/asv-common</RepositoryUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <CodeAnalysisRuleSet>../CodeStyle.ruleset</CodeAnalysisRuleSet>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <WarningsAsErrors
+      Condition="!$([System.String]::Copy('$(MSBuildProjectName)').EndsWith('.Test'))"
+    >
+      CS0169,
+      CS0618,
+      CS1502,
+      CS1503,
+      CS8524,
+      CS8600,
+      CS8601,
+      CS8602,
+      CS8603,
+      CS8604,
+      CS8625,
+      CS8629,
+      CS8762,
+      CA1510,
+      CA1851
+    </WarningsAsErrors
+    >
   </PropertyGroup>
 </Project>

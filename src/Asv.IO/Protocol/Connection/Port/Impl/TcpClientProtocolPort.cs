@@ -6,29 +6,38 @@ using System.Threading.Tasks;
 
 namespace Asv.IO;
 
-public class TcpClientProtocolPortConfig(Uri connectionString) : ProtocolPortConfig(connectionString)
+public class TcpClientProtocolPortConfig(Uri connectionString)
+    : ProtocolPortConfig(connectionString)
 {
-    public static TcpClientProtocolPortConfig CreateDefault() => new(new Uri($"{TcpClientProtocolPort.Scheme}://127.0.0.1:7341"));
-    
+    public static TcpClientProtocolPortConfig CreateDefault() =>
+        new(new Uri($"{TcpClientProtocolPort.Scheme}://127.0.0.1:7341"));
+
     public override object Clone() => new TcpClientProtocolPortConfig(AsUri());
 }
 
-public class TcpClientProtocolPort:ProtocolPort<TcpClientProtocolPortConfig>
+public class TcpClientProtocolPort : ProtocolPort<TcpClientProtocolPortConfig>
 {
     public const string Scheme = "tcp";
-    public static readonly PortTypeInfo Info  = new(Scheme, "Tcp client port");
-    
+    public static readonly PortTypeInfo Info = new(Scheme, "Tcp client port");
+
     private readonly TcpClientProtocolPortConfig _config;
     private readonly IProtocolContext _context;
     private readonly IPEndPoint _remoteEndpoint;
-    private SocketProtocolEndpoint? _endpoint;
+    private TcpSocketProtocolEndpoint? _endpoint;
     private Socket? _socket;
 
     public TcpClientProtocolPort(
-        TcpClientProtocolPortConfig config, 
+        TcpClientProtocolPortConfig config,
         IProtocolContext context,
-        IStatisticHandler statistic) 
-        : base(ProtocolHelper.NormalizeId($"{Scheme}_{config.Host}_{config.Port}"), config, context, true, statistic)
+        IStatisticHandler statistic
+    )
+        : base(
+            ProtocolHelper.NormalizeId($"{Scheme}_{config.Host}_{config.Port}"),
+            config,
+            context,
+            true,
+            statistic
+        )
     {
         _config = config;
         _context = context;
@@ -36,9 +45,10 @@ public class TcpClientProtocolPort:ProtocolPort<TcpClientProtocolPortConfig>
         ArgumentNullException.ThrowIfNull(config);
     }
 
-    
+    protected override string DefaultDisplayName => ProtocolConnectionDisplay.Network("TCP", _config);
 
     public override PortTypeInfo TypeInfo => Info;
+
     protected override void InternalSafeDisable()
     {
         if (_socket != null)
@@ -55,18 +65,26 @@ public class TcpClientProtocolPort:ProtocolPort<TcpClientProtocolPortConfig>
 
     protected override void InternalSafeEnable(CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         _socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
+        token.ThrowIfCancellationRequested();
         _socket.Connect(_remoteEndpoint);
-        _socket.SendBufferSize = _config.SendBufferSize;
-        _socket.SendTimeout = _config.SendTimeout;
+        token.ThrowIfCancellationRequested();
+        _socket.SendBufferSize = _config.WriteBufferSize;
+        _socket.SendTimeout = _config.WriteTimeout;
         _socket.ReceiveBufferSize = _config.ReadBufferSize;
         _socket.ReceiveTimeout = _config.ReadTimeout;
-        
-        _endpoint = new SocketProtocolEndpoint(
+
+        _endpoint = new TcpClientSocketProtocolEndpoint(
             _socket,
             ProtocolHelper.NormalizeId($"{Id}_{_socket.RemoteEndPoint}"),
-            _config, InternalCreateParsers(), _context, StatisticHandler);
-        InternalAddConnection(_endpoint);
+            _config,
+            InternalCreateParsers(),
+            _context,
+            StatisticHandler
+        );
+        token.ThrowIfCancellationRequested();
+        InternalAddEndpoint(_endpoint, token);
     }
 
     #region Dispose
@@ -80,7 +98,7 @@ public class TcpClientProtocolPort:ProtocolPort<TcpClientProtocolPortConfig>
     protected override async ValueTask DisposeAsyncCore()
     {
         InternalSafeDisable();
-        await base.DisposeAsyncCore();
+        await base.DisposeAsyncCore().ConfigureAwait(false);
     }
 
     #endregion
@@ -88,16 +106,22 @@ public class TcpClientProtocolPort:ProtocolPort<TcpClientProtocolPortConfig>
 
 public static class TcpClientProtocolPortHelper
 {
-    public static IProtocolPort AddTcpClientPort(this IProtocolRouter src, Action<TcpClientProtocolPortConfig> edit)
+    public static IProtocolPort AddTcpClientPort(
+        this IProtocolRouter src,
+        Action<TcpClientProtocolPortConfig> edit
+    )
     {
         var cfg = TcpClientProtocolPortConfig.CreateDefault();
         edit(cfg);
         return src.AddPort(cfg.AsUri());
     }
+
     public static void RegisterTcpClientPort(this IProtocolPortBuilder builder)
     {
-        builder.Register(TcpClientProtocolPort.Info, 
-            (cs,  context,stat) 
-                => new TcpClientProtocolPort(new TcpClientProtocolPortConfig(cs), context,stat));
+        builder.Register(
+            TcpClientProtocolPort.Info,
+            (cs, context, stat) =>
+                new TcpClientProtocolPort(new TcpClientProtocolPortConfig(cs), context, stat)
+        );
     }
 }

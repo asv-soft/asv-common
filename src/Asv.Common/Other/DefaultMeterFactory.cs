@@ -8,10 +8,9 @@ namespace Asv.Common;
 
 public class DefaultMeterFactory : IMeterFactory
 {
-    
-    
     private readonly Dictionary<string, List<FactoryMeter>> _cachedMeters = new();
     private bool _disposed;
+
     public void Dispose()
     {
         lock (_cachedMeters)
@@ -34,17 +33,14 @@ public class DefaultMeterFactory : IMeterFactory
 
     public Meter Create(MeterOptions options)
     {
-        if (options is null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
+        ArgumentNullException.ThrowIfNull(options);
 
         if (options.Scope is not null && !object.ReferenceEquals(options.Scope, this))
         {
             throw new InvalidOperationException("Meter scope");
         }
 
-        Debug.Assert(options.Name is not null);
+        Debug.Assert(options.Name is not null, "options.Name is not null");
 
         lock (_cachedMeters)
         {
@@ -57,7 +53,13 @@ public class DefaultMeterFactory : IMeterFactory
             {
                 foreach (var meter in meterList)
                 {
-                    if (meter.Version == options.Version && CompareTags(meter.Tags as IList<KeyValuePair<string, object?>>, options.Tags))
+                    if (
+                        meter.Version == options.Version
+                        && CompareTags(
+                            meter.Tags as IList<KeyValuePair<string, object?>>,
+                            options.Tags
+                        )
+                    )
                     {
                         return meter;
                     }
@@ -65,7 +67,7 @@ public class DefaultMeterFactory : IMeterFactory
             }
             else
             {
-                meterList = new List<FactoryMeter>();
+                meterList = [];
                 _cachedMeters.Add(options.Name, meterList);
             }
 
@@ -79,8 +81,10 @@ public class DefaultMeterFactory : IMeterFactory
         }
     }
 
-    static bool CompareTags(IList<KeyValuePair<string, object?>>? sortedTags,
-        IEnumerable<KeyValuePair<string, object?>>? tags2)
+    static bool CompareTags(
+        IList<KeyValuePair<string, object?>>? sortedTags,
+        IEnumerable<KeyValuePair<string, object?>>? tags2
+    )
     {
         if (sortedTags == tags2)
         {
@@ -93,7 +97,7 @@ public class DefaultMeterFactory : IMeterFactory
         }
 
         var count = sortedTags.Count;
-        var size = count / (sizeof(ulong) * 8) + 1;
+        var size = (count / (sizeof(ulong) * 8)) + 1;
         var bitMapper = new BitMapper(size <= 100 ? stackalloc ulong[size] : new ulong[size]);
 
         if (tags2 is ICollection<KeyValuePair<string, object?>> tagsCol)
@@ -202,14 +206,14 @@ public class DefaultMeterFactory : IMeterFactory
         private static void GetIndexAndMask(int index, out int bitIndex, out ulong mask)
         {
             bitIndex = index >> 6; // divide by 64 == (sizeof(ulong) * 8) bits
-            var bit = index & (sizeof(ulong) * 8 - 1);
+            var bit = index & ((sizeof(ulong) * 8) - 1);
             mask = 1UL << bit;
         }
 
         public bool SetBit(int index)
         {
-            Debug.Assert(index >= 0);
-            Debug.Assert(index < _maxIndex);
+            Debug.Assert(index >= 0, "index >= 0");
+            Debug.Assert(index < _maxIndex, "index < _maxIndex");
 
             GetIndexAndMask(index, out var bitIndex, out var mask);
             var value = _bitMap[bitIndex];
@@ -219,8 +223,8 @@ public class DefaultMeterFactory : IMeterFactory
 
         public bool IsSet(int index)
         {
-            Debug.Assert(index >= 0);
-            Debug.Assert(index < _maxIndex);
+            Debug.Assert(index >= 0, "index >= 0");
+            Debug.Assert(index < _maxIndex, "index < _maxIndex");
 
             GetIndexAndMask(index, out var bitIndex, out var mask);
             var value = _bitMap[bitIndex];

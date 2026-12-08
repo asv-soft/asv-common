@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageIcon>asv-store-128.png</PackageIcon>
+    <LangVersion>preview</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DotNext.IO" Version="6.10.0" />
+    <PackageReference Include="System.IO.Abstractions" Version="22.3.0" />
+    <PackageReference Include="CommunityToolkit.HighPerformance" Version="8.4.2" />
+    <PackageReference Include="MessagePack" Version="3.1.12" />
+    <PackageReference Include="System.IO.Packaging" Version="10.0.13" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Asv.IO\Asv.IO.csproj" />
+    <ProjectReference Include="..\Asv.Modeling\Asv.Modeling.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\img\asv-store-128.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="AsvPackage\Parts\Dictionary\Json\" />
+    <Folder Include="AsvPackage\Parts\Dictionary\MessagePack\" />
+  </ItemGroup>
+</Project>

@@ -10,8 +10,11 @@
 *.userosscache
 *.sln.docstates
 
+*.testagent
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
+
 
 # Mono auto generated files
 mono_crash.*
@@ -348,3 +351,7 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+/src/.idea/.idea.Asv.Common/.idea/AndroidProjectSystem.xml
+
+# Graphify generated output
+graphify-out/

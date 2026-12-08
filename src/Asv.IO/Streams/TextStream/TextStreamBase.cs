@@ -16,6 +16,7 @@ namespace Asv.IO
         private readonly IDataStream _input;
         private readonly IDisposable _sub1;
         private readonly CancellationTokenSource _disposeCancel = new();
+        private int _disposed;
 
         public TextStreamBase(IDataStream strm, TextReaderBaseConfig? config = null)
         {
@@ -24,8 +25,6 @@ namespace Asv.IO
             _input = strm;
             _sub1 = _input.OnReceive.Subscribe(OnData);
         }
-        
-        
 
         private void OnData(byte[] arr)
         {
@@ -34,7 +33,10 @@ namespace Asv.IO
                 if (!_sync)
                 {
                     if (data != _config.StartByte)
-                        return;
+                    {
+                        continue;
+                    }
+
                     _sync = true;
                     _readIndex = 0;
                 }
@@ -56,28 +58,44 @@ namespace Asv.IO
                     ++_readIndex;
                     if (_readIndex >= _config.MaxMessageSize)
                     {
-                        _onErrorSubject.OnNext(new Exception($"Receive buffer overflow. Max message size={_config.MaxMessageSize}"));
+                        _onErrorSubject.OnNext(
+                            new Exception(
+                                $"Receive buffer overflow. Max message size={_config.MaxMessageSize}"
+                            )
+                        );
                         _sync = false;
                     }
                 }
             }
         }
+
         public Observable<string> OnReceive => _output;
         public Observable<Exception> OnError => _onErrorSubject;
+
         public async Task Send(string value, CancellationToken cancel)
         {
             try
             {
-                using var linkedCancel = CancellationTokenSource.CreateLinkedTokenSource(cancel, DisposeCancel);
-                byte[] data = _config.DefaultEncoding.GetBytes(_config.StartByte + value + _config.StopByte);
+                using var linkedCancel = CancellationTokenSource.CreateLinkedTokenSource(
+                    cancel,
+                    DisposeCancel
+                );
+                byte[] data = _config.DefaultEncoding.GetBytes(
+                    _config.StartByte + value + _config.StopByte
+                );
                 await _input.Send(data, data.Length, linkedCancel.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
-                _onErrorSubject.OnNext(new Exception($"Error to send text stream data '{value}':{ex.Message}", ex));
+                _onErrorSubject.OnNext(
+                    new Exception($"Error to send text stream data '{value}':{ex.Message}", ex)
+                );
                 throw;
             }
-           
         }
 
         #region Dispose
@@ -88,40 +106,54 @@ namespace Asv.IO
         {
             if (disposing)
             {
+                _disposeCancel.Cancel();
+                _sub1.Dispose();
                 _output.Dispose();
                 _onErrorSubject.Dispose();
-                _sub1.Dispose();
                 _disposeCancel.Dispose();
             }
         }
 
         public void Dispose()
         {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
             Dispose(true);
             GC.SuppressFinalize(this);
         }
 
         protected virtual async ValueTask DisposeAsyncCore()
         {
-            await CastAndDispose(_output);
-            await CastAndDispose(_onErrorSubject);
-            await CastAndDispose(_sub1);
-            await CastAndDispose(_disposeCancel);
+            await _disposeCancel.CancelAsync().ConfigureAwait(false);
+            await CastAndDispose(_sub1).ConfigureAwait(false);
+            await CastAndDispose(_output).ConfigureAwait(false);
+            await CastAndDispose(_onErrorSubject).ConfigureAwait(false);
+            await CastAndDispose(_disposeCancel).ConfigureAwait(false);
 
             return;
 
             static async ValueTask CastAndDispose(IDisposable resource)
             {
                 if (resource is IAsyncDisposable resourceAsyncDisposable)
-                    await resourceAsyncDisposable.DisposeAsync();
+                {
+                    await resourceAsyncDisposable.DisposeAsync().ConfigureAwait(false);
+                }
                 else
+                {
                     resource.Dispose();
+                }
             }
         }
 
         public async ValueTask DisposeAsync()
         {
-            await DisposeAsyncCore();
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+            await DisposeAsyncCore().ConfigureAwait(false);
             GC.SuppressFinalize(this);
         }
 

@@ -9,9 +9,11 @@ using ZLogger;
 
 namespace Asv.IO;
 
-public class TcpServerProtocolPortConfig(Uri connectionString) : ProtocolPortConfig(connectionString)
+public class TcpServerProtocolPortConfig(Uri connectionString)
+    : ProtocolPortConfig(connectionString)
 {
-    public static TcpServerProtocolPortConfig CreateDefault() => new(new Uri($"{TcpServerProtocolPort.Scheme}://127.0.0.1:7341"));
+    public static TcpServerProtocolPortConfig CreateDefault() =>
+        new(new Uri($"{TcpServerProtocolPort.Scheme}://127.0.0.1:7341"));
 
     public const string MaxConnectionKey = "maxConnection";
     public int? MaxConnection
@@ -19,7 +21,10 @@ public class TcpServerProtocolPortConfig(Uri connectionString) : ProtocolPortCon
         get
         {
             var maxConnection = Query.Get(MaxConnectionKey);
-            if (string.IsNullOrWhiteSpace(maxConnection) || !int.TryParse(maxConnection, out var port))
+            if (
+                string.IsNullOrWhiteSpace(maxConnection)
+                || !int.TryParse(maxConnection, out var port)
+            )
             {
                 return null;
             }
@@ -41,7 +46,7 @@ public class TcpServerProtocolPortConfig(Uri connectionString) : ProtocolPortCon
     public override object Clone() => new TcpServerProtocolPortConfig(AsUri());
 }
 
-public class TcpServerProtocolPort:ProtocolPort<TcpServerProtocolPortConfig>
+public class TcpServerProtocolPort : ProtocolPort<TcpServerProtocolPortConfig>
 {
     public const string Scheme = "tcps";
     public static PortTypeInfo Info => new(Scheme, "Tcp server port");
@@ -53,10 +58,17 @@ public class TcpServerProtocolPort:ProtocolPort<TcpServerProtocolPortConfig>
     private readonly IPEndPoint _bindEndpoint;
 
     public TcpServerProtocolPort(
-        TcpServerProtocolPortConfig config, 
+        TcpServerProtocolPortConfig config,
         IProtocolContext context,
-        IStatisticHandler statistic) 
-        : base(ProtocolHelper.NormalizeId($"{Scheme}_{config.Host}_{config.Port}"), config, context, false, statistic)
+        IStatisticHandler statistic
+    )
+        : base(
+            ProtocolHelper.NormalizeId($"{Scheme}_{config.Host}_{config.Port}"),
+            config,
+            context,
+            false,
+            statistic
+        )
     {
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(context);
@@ -66,56 +78,109 @@ public class TcpServerProtocolPort:ProtocolPort<TcpServerProtocolPortConfig>
         _bindEndpoint = config.CheckAndGetLocalHost();
     }
 
-    public override PortTypeInfo TypeInfo => Info;
+    protected override string DefaultDisplayName => ProtocolConnectionDisplay.Network("TCP", _config);
 
+    public override PortTypeInfo TypeInfo => Info;
+    internal EndPoint? LocalEndPoint => _socket?.LocalEndPoint;
 
     protected override void InternalSafeEnable(CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         _socket?.Close();
         _socket?.Dispose();
-        
-        _socket = new Socket(SocketType.Stream, ProtocolType.Tcp);
-        _socket.Bind(_bindEndpoint);
+
+        var listener = new Socket(SocketType.Stream, ProtocolType.Tcp);
+        _socket = listener;
+        token.ThrowIfCancellationRequested();
+        listener.Bind(_bindEndpoint);
         if (_config.MaxConnection == null)
         {
-            _socket.Listen();
+            listener.Listen();
         }
         else
         {
-            _socket.Listen(_config.MaxConnection.Value);
+            listener.Listen(_config.MaxConnection.Value);
         }
-        Task.Factory.StartNew(AcceptNewEndpoint,token,token, TaskCreationOptions.LongRunning,TaskScheduler.Default);
+        token.ThrowIfCancellationRequested();
+        Task.Factory.StartNew(
+            () => AcceptNewEndpoint(listener, token),
+            token,
+            TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach,
+            TaskScheduler.Default
+        );
     }
-    private void AcceptNewEndpoint(object? state)
+
+    private void AcceptNewEndpoint(Socket listener, CancellationToken cancel)
     {
-        // ReSharper disable once NullableWarningSuppressionIsUsed
-        var cancel = (CancellationToken) state!;
         try
         {
-            while (_socket != null && cancel is { IsCancellationRequested: false })
+            while (!cancel.IsCancellationRequested)
             {
                 try
                 {
-                    var socket = _socket.Accept();
-                    InternalAddConnection(new SocketProtocolEndpoint( 
-                        socket,
-                        ProtocolHelper.NormalizeId($"{Id}_{_socket.RemoteEndPoint}"),
-                        _config,InternalCreateParsers(),_context,StatisticHandler));
+                    var socket = listener.Accept();
+                    try
+                    {
+                        cancel.ThrowIfCancellationRequested();
+                        InternalAddEndpoint(
+                            new TcpServerSocketProtocolEndpoint(
+                                socket,
+                                ProtocolHelper.NormalizeId($"{Id}_{socket.RemoteEndPoint}"),
+                                _config,
+                                InternalCreateParsers(),
+                                _context,
+                                StatisticHandler
+                            ),
+                            cancel
+                        );
+                    }
+                    catch
+                    {
+                        socket.Dispose();
+                        throw;
+                    }
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode == SocketError.Interrupted)
+                {
+                    // graceful shutdown: exit the loop without treating it as an error
+                    return;
+                }
+                catch (SocketException ex) when (ex.SocketErrorCode == SocketError.OperationAborted)
+                {
+                    // Windows: overlapped I/O cancelled (CancelIoEx); also expected during shutdown
+                    return;
+                }
+                catch (ObjectDisposedException)
+                {
+                    // socket already closed — expected during shutdown
+                    return;
+                }
+                catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception) when (cancel.IsCancellationRequested)
+                {
+                    return;
                 }
                 catch (Exception ex)
                 {
                     _logger.ZLogError(ex, $"Unhandled exception:{ex.Message}");
-                    Debug.Assert(false);
+                    Debug.Assert(false, "Unexpected protocol or transport failure.");
                     InternalRisePortErrorAndReconnect(ex);
                 }
             }
         }
         catch (Exception ex)
         {
-            _logger.ZLogDebug(ex, $"Unhandled exception on {nameof(AcceptNewEndpoint)}:{ex.Message}");
+            _logger.ZLogDebug(
+                ex,
+                $"Unhandled exception on {nameof(AcceptNewEndpoint)}:{ex.Message}"
+            );
             InternalRisePortErrorAndReconnect(ex);
         }
     }
+
     protected override void InternalSafeDisable()
     {
         if (_socket != null)
@@ -152,25 +217,30 @@ public class TcpServerProtocolPort:ProtocolPort<TcpServerProtocolPortConfig>
             _socket = null;
         }
 
-        await base.DisposeAsyncCore();
+        await base.DisposeAsyncCore().ConfigureAwait(false);
     }
 
     #endregion
-
 }
 
 public static class TcpServerProtocolPortHelper
 {
-    public static IProtocolPort AddTcpServerPort(this IProtocolRouter src, Action<TcpServerProtocolPortConfig> edit)
+    public static IProtocolPort AddTcpServerPort(
+        this IProtocolRouter src,
+        Action<TcpServerProtocolPortConfig> edit
+    )
     {
         var cfg = TcpServerProtocolPortConfig.CreateDefault();
         edit(cfg);
         return src.AddPort(cfg.AsUri());
     }
+
     public static void RegisterTcpServerPort(this IProtocolPortBuilder builder)
     {
-        builder.Register(TcpServerProtocolPort.Info, 
-            (cs, context,stat) 
-                => new TcpServerProtocolPort(new TcpServerProtocolPortConfig(cs), context,stat));
+        builder.Register(
+            TcpServerProtocolPort.Info,
+            (cs, context, stat) =>
+                new TcpServerProtocolPort(new TcpServerProtocolPortConfig(cs), context, stat)
+        );
     }
 }

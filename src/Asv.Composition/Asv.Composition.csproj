@@ -1,19 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
-    <PropertyGroup>
-        <TargetFramework>net8.0</TargetFramework>
-        <LangVersion>latest</LangVersion>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <PackageReference Include="System.Composition" Version="$(DotNetVersion)" />
-        <PackageReference Include="ZLogger" Version="$(ZLoggerVersion)" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\Asv.Common\Asv.Common.csproj" />
-    </ItemGroup>
-
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageIcon>asv-composition-128.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Roslynator.Analyzers" Version="5.0.1">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="StyleCop.Analyzers" Version="1.1.118">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="System.Composition" Version="10.0.13" />
+    <PackageReference Include="ZLogger" Version="2.5.10" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Asv.Common\Asv.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\img\asv-composition-128.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
 </Project>
