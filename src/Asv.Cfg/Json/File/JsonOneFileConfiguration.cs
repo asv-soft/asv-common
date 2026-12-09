@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Abstractions;
-using System.Threading;
-using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Newtonsoft.Json;
@@ -117,7 +115,7 @@ namespace Asv.Cfg
                 logger.ZLogWarning(
                     $"Configuration file doesn't exist. Try to load from backup file: {backup} => {file}"
                 );
-                AtomicConfigurationFile.Copy(fs, backup, file);
+                fs.File.Copy(backup, file, true);
             }
 
             if (fs.File.Exists(file) == false)
@@ -125,7 +123,7 @@ namespace Asv.Cfg
                 if (createIfNotExist)
                 {
                     logger.ZLogWarning($"Config file not exist. Try to create {file}");
-                    AtomicConfigurationFile.Write(fs, file, stream => stream.Write("{}"u8));
+                    fs.File.WriteAllText(file, "{}");
                 }
                 else
                 {
@@ -157,23 +155,10 @@ namespace Asv.Cfg
         /// </summary>
         public string FileName => _fileName;
 
-        /// <summary>
-        /// Saves pending changes without waiting for the deferred save timer.
-        /// </summary>
-        /// <remarks>
-        /// The physical file is flushed before replacement. On Linux and Windows the
-        /// replacement is also synchronized before saving completes.
-        /// </remarks>
-        /// <param name="cancellationToken">A token to cancel before saving starts.</param>
-        /// <returns>A task that completes after the pending changes have been saved.</returns>
-        /// <exception cref="ConfigurationException">The configuration could not be saved.</exception>
-        public Task FlushAsync(CancellationToken cancellationToken = default) =>
-            FlushPendingChangesAsync(cancellationToken);
-
         /// <inheritdoc />
         protected override void EndSaveChanges()
         {
-            AtomicConfigurationFile.Copy(_fileSystem, _backupFileName, _fileName);
+            _fileSystem.File.Copy(_backupFileName, _fileName, true);
             Logger.ZLogTrace($"Flush configuration to file '{_fileName}' [{Count} items] ");
         }
 
