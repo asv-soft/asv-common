@@ -75,7 +75,7 @@ public class ProtocolConnectionDisplayTest
             TX queue: 200 messages
             RX queue: 200 messages (inherited from TX)
             Connection string: tcp://192.168.1.10:5760/?reconnect=3000&tx_queue=200
-            """,
+            """.ReplaceLineEndings("\n"),
             port.Description
         );
     }

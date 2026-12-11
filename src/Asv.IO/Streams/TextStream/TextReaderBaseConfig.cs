@@ -3,7 +3,11 @@ using System.Text;
 
 namespace Asv.IO
 {
-    [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:Fields should be private", Justification = "Public configuration fields are retained for binary compatibility.")]
+    [SuppressMessage(
+        "StyleCop.CSharp.MaintainabilityRules",
+        "SA1401:Fields should be private",
+        Justification = "Public configuration fields are retained for binary compatibility."
+    )]
     public class TextReaderBaseConfig
     {
         public int MaxMessageSize = 1024;

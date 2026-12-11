@@ -87,12 +87,15 @@ public class DeviceExplorerTest : IDisposable
         var fallback = new OrderedFactory(10, 3);
         var preferred = new OrderedFactory(0, 2);
         var rejected = new OrderedFactory(-10, null);
-        using var explorer = DeviceExplorer.Create(_link.Client, builder =>
-        {
-            builder.Factories.Register(fallback);
-            builder.Factories.Register(preferred);
-            builder.Factories.Register(rejected);
-        });
+        using var explorer = DeviceExplorer.Create(
+            _link.Client,
+            builder =>
+            {
+                builder.Factories.Register(fallback);
+                builder.Factories.Register(preferred);
+                builder.Factories.Register(rejected);
+            }
+        );
 
         await _link.Server.Send(new ExampleMessage1(), TestContext.Current.CancellationToken);
 
@@ -109,7 +112,10 @@ public class DeviceExplorerTest : IDisposable
         public override int Order => order;
         public int Calls { get; private set; }
 
-        protected override bool InternalTryIdentify(ExampleMessageBase msg, out ExampleDeviceId? deviceId)
+        protected override bool InternalTryIdentify(
+            ExampleMessageBase msg,
+            out ExampleDeviceId? deviceId
+        )
         {
             Calls++;
             deviceId = targetId.HasValue ? new ExampleDeviceId("test", targetId.Value) : null;

@@ -98,7 +98,9 @@ public abstract class ClientDevice<TDeviceId> : AsyncDisposableWithCancel, IClie
             _state.Value = ClientDeviceState.InProgress;
             await InitBeforeMicroservices(DisposeCancel).ConfigureAwait(false);
 
-            await foreach (var item in InternalCreateMicroservices(DisposeCancel).ConfigureAwait(false))
+            await foreach (
+                var item in InternalCreateMicroservices(DisposeCancel).ConfigureAwait(false)
+            )
             {
                 builder.Add(item);
                 await item.Init(DisposeCancel).ConfigureAwait(false);

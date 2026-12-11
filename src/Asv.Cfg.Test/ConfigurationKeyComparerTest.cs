@@ -28,12 +28,19 @@ public class ConfigurationKeyComparerTest
             Assert.Equal("first", configuration.Get("HOST", "fallback"));
             configuration.Set("host", "updated");
             Assert.Equal("updated", configuration.Get("Host", "fallback"));
-            Assert.Equal("Host", Assert.Single(configuration.AvailableParts, x =>
-                ConfigurationMixin.DefaultKeyComparer.Equals(x, "host")));
+            Assert.Equal(
+                "Host",
+                Assert.Single(
+                    configuration.AvailableParts,
+                    x => ConfigurationMixin.DefaultKeyComparer.Equals(x, "host")
+                )
+            );
             configuration.Remove("HOST");
             Assert.False(configuration.Exist("Host"));
-            Assert.DoesNotContain(configuration.AvailableParts, x =>
-                ConfigurationMixin.DefaultKeyComparer.Equals(x, "host"));
+            Assert.DoesNotContain(
+                configuration.AvailableParts,
+                x => ConfigurationMixin.DefaultKeyComparer.Equals(x, "host")
+            );
             Assert.Equal("default", configuration.Get("RetryCount", "default"));
             Assert.Equal("default", configuration.Get("retrycount", "wrong"));
         }
@@ -85,7 +92,10 @@ public class ConfigurationKeyComparerTest
     [InlineData("versioned", "set")]
     [InlineData("versioned", "remove")]
     [InlineData("versioned", "list")]
-    public void DuplicateZipKeys_RejectOperationWithoutChangingValues(string backend, string operation)
+    public void DuplicateZipKeys_RejectOperationWithoutChangingValues(
+        string backend,
+        string operation
+    )
     {
         using var fixture = new Backend(backend);
         using (fixture.Open()) { }
@@ -108,7 +118,10 @@ public class ConfigurationKeyComparerTest
     [InlineData("package", "host")]
     [InlineData("file", "Host")]
     [InlineData("package", "Host")]
-    public void DuplicateJsonKeys_RejectLoadWithoutOverwritingSource(string backend, string secondKey)
+    public void DuplicateJsonKeys_RejectLoadWithoutOverwritingSource(
+        string backend,
+        string secondKey
+    )
     {
         using var fixture = new Backend(backend);
         var json = "{\"Host\":1,\"" + secondKey + "\":2}";
@@ -153,9 +166,19 @@ public class ConfigurationKeyComparerTest
         using var stream = new MemoryStream();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, true))
         {
-            WriteEntry(archive, "fileinfo.json", "{\"FileVersion\":\"1.0.0\",\"FileType\":\"Settings\"}");
+            WriteEntry(
+                archive,
+                "fileinfo.json",
+                "{\"FileVersion\":\"1.0.0\",\"FileType\":\"Settings\"}"
+            );
         }
-        using var configuration = new ZipJsonVersionedFile(stream, new SemVersion(1, 0, 0), "Settings", false, true);
+        using var configuration = new ZipJsonVersionedFile(
+            stream,
+            new SemVersion(1, 0, 0),
+            "Settings",
+            false,
+            true
+        );
         Assert.Equal(new SemVersion(1, 0, 0), configuration.FileVersion);
         Assert.Equal("fileinfo", Assert.Single(configuration.AvailableParts));
         Assert.True(configuration.Exist("FILEINFO"));
@@ -179,8 +202,10 @@ public class ConfigurationKeyComparerTest
         Assert.Equal(1, configuration.Get(equivalent, 0));
         configuration.Set(equivalent, 2);
         Assert.Equal(2, configuration.Get(original, 0));
-        Assert.Single(configuration.AvailableParts, key =>
-            ConfigurationMixin.DefaultKeyComparer.Equals(key, original));
+        Assert.Single(
+            configuration.AvailableParts,
+            key => ConfigurationMixin.DefaultKeyComparer.Equals(key, original)
+        );
         configuration.Remove(equivalent);
         Assert.False(configuration.Exist(original));
     }
@@ -195,8 +220,9 @@ public class ConfigurationKeyComparerTest
             WriteEntry(archive, "FileInfo.json", json);
             WriteEntry(archive, "fileinfo.json", json);
         }
-        Assert.Throws<ConfigurationException>(() => new ZipJsonVersionedFile(
-            stream, new SemVersion(1, 0, 0), "Settings", false, true));
+        Assert.Throws<ConfigurationException>(() =>
+            new ZipJsonVersionedFile(stream, new SemVersion(1, 0, 0), "Settings", false, true)
+        );
         using var result = new ZipArchive(stream, ZipArchiveMode.Read, true);
         Assert.Equal(2, result.Entries.Count);
         Assert.Equal(json, ReadEntry(result, "FileInfo.json"));
@@ -207,12 +233,23 @@ public class ConfigurationKeyComparerTest
     {
         switch (operation)
         {
-            case "exist": configuration.Exist("HOST"); break;
-            case "get": configuration.Get("HOST", 0); break;
-            case "set": configuration.Set("HOST", 3); break;
-            case "remove": configuration.Remove("HOST"); break;
-            case "list": _ = configuration.AvailableParts.ToArray(); break;
-            default: throw new ArgumentOutOfRangeException(nameof(operation));
+            case "exist":
+                configuration.Exist("HOST");
+                break;
+            case "get":
+                configuration.Get("HOST", 0);
+                break;
+            case "set":
+                configuration.Set("HOST", 3);
+                break;
+            case "remove":
+                configuration.Remove("HOST");
+                break;
+            case "list":
+                _ = configuration.AvailableParts.ToArray();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(operation));
         }
     }
 
@@ -231,7 +268,10 @@ public class ConfigurationKeyComparerTest
     private sealed class Backend : IDisposable
     {
         private readonly string _kind;
-        private readonly string _directory = Path.Combine(Path.GetTempPath(), "asv-cfg-keys-" + Guid.NewGuid());
+        private readonly string _directory = Path.Combine(
+            Path.GetTempPath(),
+            "asv-cfg-keys-" + Guid.NewGuid()
+        );
         private Package? _package;
         public MemoryStream Stream { get; } = new();
 
@@ -245,16 +285,33 @@ public class ConfigurationKeyComparerTest
             }
         }
 
-        public IConfiguration Open() => _kind switch
-        {
-            "memory" => new InMemoryConfiguration(),
-            "folder" => new JsonConfiguration(_directory),
-            "file" => new JsonOneFileConfiguration(Path.Combine(_directory, "settings.json"), true, null),
-            "package" => new JsonPackageConfiguration(_package!, new Uri("/settings.json", UriKind.Relative), "application/json", CompressionOption.Normal, null),
-            "zip" => new ZipJsonConfiguration(Stream, true),
-            "versioned" => new ZipJsonVersionedFile(Stream, new SemVersion(1, 0, 0), "Settings", true, true),
-            _ => throw new ArgumentOutOfRangeException(),
-        };
+        public IConfiguration Open() =>
+            _kind switch
+            {
+                "memory" => new InMemoryConfiguration(),
+                "folder" => new JsonConfiguration(_directory),
+                "file" => new JsonOneFileConfiguration(
+                    Path.Combine(_directory, "settings.json"),
+                    true,
+                    null
+                ),
+                "package" => new JsonPackageConfiguration(
+                    _package!,
+                    new Uri("/settings.json", UriKind.Relative),
+                    "application/json",
+                    CompressionOption.Normal,
+                    null
+                ),
+                "zip" => new ZipJsonConfiguration(Stream, true),
+                "versioned" => new ZipJsonVersionedFile(
+                    Stream,
+                    new SemVersion(1, 0, 0),
+                    "Settings",
+                    true,
+                    true
+                ),
+                _ => throw new ArgumentOutOfRangeException(),
+            };
 
         public void SeedJson(string json)
         {
@@ -264,8 +321,13 @@ public class ConfigurationKeyComparerTest
             }
             else
             {
-                var part = _package!.CreatePart(new Uri("/settings.json", UriKind.Relative), "application/json");
-                using var writer = new StreamWriter(part.GetStream(FileMode.Create, FileAccess.Write));
+                var part = _package!.CreatePart(
+                    new Uri("/settings.json", UriKind.Relative),
+                    "application/json"
+                );
+                using var writer = new StreamWriter(
+                    part.GetStream(FileMode.Create, FileAccess.Write)
+                );
                 writer.Write(json);
             }
         }
@@ -276,7 +338,9 @@ public class ConfigurationKeyComparerTest
             {
                 return File.ReadAllText(Path.Combine(_directory, "settings.json"));
             }
-            using var reader = new StreamReader(_package!.GetPart(new Uri("/settings.json", UriKind.Relative)).GetStream());
+            using var reader = new StreamReader(
+                _package!.GetPart(new Uri("/settings.json", UriKind.Relative)).GetStream()
+            );
             return reader.ReadToEnd();
         }
 
@@ -284,7 +348,10 @@ public class ConfigurationKeyComparerTest
         {
             if (_kind == "folder")
             {
-                return Directory.GetFiles(_directory).Select(x => Path.GetFileNameWithoutExtension(x)!).ToArray();
+                return Directory
+                    .GetFiles(_directory)
+                    .Select(x => Path.GetFileNameWithoutExtension(x)!)
+                    .ToArray();
             }
             if (_kind is "file" or "package")
             {

@@ -92,11 +92,17 @@ public class UdpProtocolPort : ProtocolPort<UdpProtocolPortConfig>
         _remoteEndPoints = config.GetRemoteEndpoints().ToImmutableHashSet();
     }
 
-    protected override string DefaultDisplayName => ProtocolConnectionDisplay.Network("UDP", _config);
+    protected override string DefaultDisplayName =>
+        ProtocolConnectionDisplay.Network("UDP", _config);
 
-    public override string Description => _config is null
-        ? Id
-        : ProtocolConnectionDisplay.PortDescription(_config, EnabledProtocols, _remoteEndPoints);
+    public override string Description =>
+        _config is null
+            ? Id
+            : ProtocolConnectionDisplay.PortDescription(
+                _config,
+                EnabledProtocols,
+                _remoteEndPoints
+            );
 
     public override PortTypeInfo TypeInfo => Info;
 

@@ -56,23 +56,34 @@ namespace Asv.Cfg
         public string WorkingFolder => _folderPath;
 
         private IEnumerable<string> GetConfigurationFiles() =>
-            _fileSystem.Directory.EnumerateFiles(_folderPath)
-                .Where(path => ConfigurationMixin.DefaultKeyComparer.Equals(
-                    _fileSystem.Path.GetExtension(path), FixedFileExtension));
+            _fileSystem
+                .Directory.EnumerateFiles(_folderPath)
+                .Where(path =>
+                    ConfigurationMixin.DefaultKeyComparer.Equals(
+                        _fileSystem.Path.GetExtension(path),
+                        FixedFileExtension
+                    )
+                );
 
         private string GetFilePath(string key)
         {
             string? match = null;
             foreach (var path in GetConfigurationFiles())
             {
-                if (!ConfigurationMixin.DefaultKeyComparer.Equals(
-                    _fileSystem.Path.GetFileNameWithoutExtension(path), key))
+                if (
+                    !ConfigurationMixin.DefaultKeyComparer.Equals(
+                        _fileSystem.Path.GetFileNameWithoutExtension(path),
+                        key
+                    )
+                )
                 {
                     continue;
                 }
                 if (match is not null)
                 {
-                    throw new ConfigurationException($"Conflicting configuration keys: '{match}' and '{path}'.");
+                    throw new ConfigurationException(
+                        $"Conflicting configuration keys: '{match}' and '{path}'."
+                    );
                 }
                 match = path;
             }

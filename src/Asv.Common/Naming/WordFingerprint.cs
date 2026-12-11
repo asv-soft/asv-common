@@ -52,7 +52,11 @@ public static class WordFingerprint
 
     private static string GetWord(string category, byte index, CultureInfo culture)
     {
-        var key = "WordFingerprint_" + category + "_" + index.ToString("D3", CultureInfo.InvariantCulture);
+        var key =
+            "WordFingerprint_"
+            + category
+            + "_"
+            + index.ToString("D3", CultureInfo.InvariantCulture);
         return RS.ResourceManager.GetString(key, culture)
             ?? throw new InvalidOperationException("Missing fingerprint vocabulary entry: " + key);
     }

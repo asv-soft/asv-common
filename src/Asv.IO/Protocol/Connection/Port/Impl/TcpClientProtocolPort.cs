@@ -45,7 +45,8 @@ public class TcpClientProtocolPort : ProtocolPort<TcpClientProtocolPortConfig>
         ArgumentNullException.ThrowIfNull(config);
     }
 
-    protected override string DefaultDisplayName => ProtocolConnectionDisplay.Network("TCP", _config);
+    protected override string DefaultDisplayName =>
+        ProtocolConnectionDisplay.Network("TCP", _config);
 
     public override PortTypeInfo TypeInfo => Info;
 

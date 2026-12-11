@@ -5,7 +5,10 @@ namespace Asv.Common;
 public class InvalidCharactersValidationException : ValidationException
 {
     public InvalidCharactersValidationException()
-        : base("Value contains invalid characters", RS.ValidationException_InvalidCharacters_Message) { }
+        : base(
+            "Value contains invalid characters",
+            RS.ValidationException_InvalidCharacters_Message
+        ) { }
 
     public InvalidCharactersValidationException(string? message, string? localizedMessage = null)
         : base(message, localizedMessage) { }

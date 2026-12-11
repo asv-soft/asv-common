@@ -60,7 +60,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }
@@ -96,7 +98,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }
@@ -137,7 +141,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }
@@ -173,7 +179,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }
@@ -209,7 +217,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }
@@ -250,7 +260,9 @@ namespace Asv.Common
                 finally
                 {
                     // Remove the key from the lock dictionary
+#pragma warning disable CS8601 // Possible null reference assignment.
                     _lockDictionary.TryRemove(lockString, out _);
+#pragma warning restore CS8601 // Possible null reference assignment.
                 }
             }
         }

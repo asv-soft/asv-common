@@ -78,7 +78,8 @@ public class TcpServerProtocolPort : ProtocolPort<TcpServerProtocolPortConfig>
         _bindEndpoint = config.CheckAndGetLocalHost();
     }
 
-    protected override string DefaultDisplayName => ProtocolConnectionDisplay.Network("TCP", _config);
+    protected override string DefaultDisplayName =>
+        ProtocolConnectionDisplay.Network("TCP", _config);
 
     public override PortTypeInfo TypeInfo => Info;
     internal EndPoint? LocalEndPoint => _socket?.LocalEndPoint;

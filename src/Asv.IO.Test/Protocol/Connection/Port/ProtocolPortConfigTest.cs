@@ -19,8 +19,14 @@ public class ProtocolPortConfigTest
 
     [Theory]
     [InlineData("tcp://127.0.0.1:7341/?enabled=False#name=GBS&protocols=mavlink", "GBS")]
-    [InlineData("tcp://127.0.0.1:7341/?enabled=False&name=Current#name=Old&protocols=mavlink", "Current")]
-    [InlineData("tcp://127.0.0.1:7341/?enabled=False#name=%d0%91%d0%b0%d0%b7%d0%b0+%26+GNSS%2b&protocols=mavlink", "База & GNSS+")]
+    [InlineData(
+        "tcp://127.0.0.1:7341/?enabled=False&name=Current#name=Old&protocols=mavlink",
+        "Current"
+    )]
+    [InlineData(
+        "tcp://127.0.0.1:7341/?enabled=False#name=%d0%91%d0%b0%d0%b7%d0%b0+%26+GNSS%2b&protocols=mavlink",
+        "База & GNSS+"
+    )]
     public void AsUri_MigratesNameAndPreservesOtherParameters(string uri, string expected)
     {
         var config = new ProtocolPortConfig(new Uri(uri));
@@ -41,7 +47,9 @@ public class ProtocolPortConfigTest
     [InlineData(null)]
     public void Name_SetterReplacesOrClearsLegacyName(string? name)
     {
-        var config = new ProtocolPortConfig(new Uri("tcp://127.0.0.1:7341/#name=Old&protocols=mavlink"));
+        var config = new ProtocolPortConfig(
+            new Uri("tcp://127.0.0.1:7341/#name=Old&protocols=mavlink")
+        );
         config.Name = name;
         Assert.Equal(name, config.Name);
         Assert.Null(config.Fragment[ProtocolPortConfig.NameQueryKey]);
@@ -73,7 +81,9 @@ public class ProtocolPortConfigTest
     [Fact]
     public void Clone_MigratesNameWithoutMutatingOriginalCollections()
     {
-        var config = new ProtocolPortConfig(new Uri("tcp://127.0.0.1:7341/#name=GBS&protocols=mavlink"));
+        var config = new ProtocolPortConfig(
+            new Uri("tcp://127.0.0.1:7341/#name=GBS&protocols=mavlink")
+        );
         var clone = Assert.IsType<ProtocolPortConfig>(config.Clone());
         Assert.Equal("GBS", clone.Name);
         Assert.Equal("GBS", clone.Query[ProtocolPortConfig.NameQueryKey]);

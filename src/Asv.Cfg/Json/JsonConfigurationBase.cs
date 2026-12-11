@@ -88,7 +88,9 @@ public abstract class JsonConfigurationBase : ConfigurationBase
                 }
                 if (!jsonReader.Read())
                 {
-                    throw new ConfigurationException($"Missing value for configuration key '{key}'.");
+                    throw new ConfigurationException(
+                        $"Missing value for configuration key '{key}'."
+                    );
                 }
                 var value = JToken.ReadFrom(jsonReader);
                 _values.TryAdd(key, value);
