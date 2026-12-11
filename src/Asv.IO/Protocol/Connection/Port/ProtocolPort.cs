@@ -210,12 +210,12 @@ public abstract class ProtocolPort<TConfig> : ProtocolConnection, IProtocolPort
         }
     }
 
-    public override string DisplayName => _config is null
-        ? Id
-        : !string.IsNullOrWhiteSpace(_config.Name) ? _config.Name : DefaultDisplayName;
-    public override string Description => _config is null
-        ? Id
-        : ProtocolConnectionDisplay.PortDescription(_config, _protocols);
+    public override string DisplayName =>
+        _config is null ? Id
+        : !string.IsNullOrWhiteSpace(_config.Name) ? _config.Name
+        : DefaultDisplayName;
+    public override string Description =>
+        _config is null ? Id : ProtocolConnectionDisplay.PortDescription(_config, _protocols);
     protected virtual string DefaultDisplayName => Id;
 
     public ProtocolPortConfig Config => (ProtocolPortConfig)_config.Clone();

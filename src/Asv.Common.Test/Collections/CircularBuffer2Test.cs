@@ -293,6 +293,7 @@ public class CircularBuffer2Tests
 
         Assert.Equal([1, 2, 0, 0, 0], destination.ToArray());
     }
+
     [Theory]
     [InlineData(-1)]
     [InlineData(int.MinValue)]

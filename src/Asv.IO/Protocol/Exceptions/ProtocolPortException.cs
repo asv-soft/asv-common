@@ -1,9 +1,13 @@
-using System.Diagnostics.CodeAnalysis;
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Asv.IO;
 
-[SuppressMessage("Design", "RCS1194:Implement exception constructors", Justification = "Protocol context is required to construct this exception.")]
+[SuppressMessage(
+    "Design",
+    "RCS1194:Implement exception constructors",
+    Justification = "Protocol context is required to construct this exception."
+)]
 public class ProtocolPortException : ProtocolException
 {
     public IProtocolPort Port { get; }

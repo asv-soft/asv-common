@@ -208,9 +208,11 @@ namespace Asv.Common
                 maxLength,
                 items,
                 properties.ToDictionary(
-                    p => t.GetProperty(p.Key)
+                    p =>
+                        t.GetProperty(p.Key)
                         ?? throw new ArgumentException(
-                            $"Property '{p.Key}' was not found on {t}.", nameof(properties)
+                            $"Property '{p.Key}' was not found on {t}.",
+                            nameof(properties)
                         ),
                     p => p.Value
                 )

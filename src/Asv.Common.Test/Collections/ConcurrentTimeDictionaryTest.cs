@@ -11,7 +11,9 @@ public class ConcurrentTimeDictionaryTest
     public void GetValues_CallbackThrows_ReleasesLock(bool keyExists)
     {
         using var dictionary = new ConcurrentTimeDictionary<string, string>(
-            TimeSpan.FromMinutes(1), _ => DateTime.Now, DefaultTimeService.Default
+            TimeSpan.FromMinutes(1),
+            _ => DateTime.Now,
+            DefaultTimeService.Default
         );
         if (keyExists)
         {

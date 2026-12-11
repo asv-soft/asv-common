@@ -64,13 +64,21 @@ namespace Asv.Cfg
             using (_sync.EnterScope())
             {
                 var keys = new HashSet<string>(ConfigurationMixin.DefaultKeyComparer);
-                foreach (var entry in _archive.Entries.Where(x =>
-                    ConfigurationMixin.DefaultKeyComparer.Equals(Path.GetExtension(x.Name), FixedFileExt)))
+                foreach (
+                    var entry in _archive.Entries.Where(x =>
+                        ConfigurationMixin.DefaultKeyComparer.Equals(
+                            Path.GetExtension(x.Name),
+                            FixedFileExt
+                        )
+                    )
+                )
                 {
                     var key = Path.GetFileNameWithoutExtension(entry.Name);
                     if (!keys.Add(key))
                     {
-                        throw new ConfigurationException($"Conflicting configuration key: '{key}'.");
+                        throw new ConfigurationException(
+                            $"Conflicting configuration key: '{key}'."
+                        );
                     }
                 }
                 return keys.ToArray();
@@ -99,7 +107,9 @@ namespace Asv.Cfg
                 }
                 if (match is not null)
                 {
-                    throw new ConfigurationException($"Conflicting configuration entries: '{match.FullName}' and '{entry.FullName}'.");
+                    throw new ConfigurationException(
+                        $"Conflicting configuration entries: '{match.FullName}' and '{entry.FullName}'."
+                    );
                 }
                 match = entry;
             }

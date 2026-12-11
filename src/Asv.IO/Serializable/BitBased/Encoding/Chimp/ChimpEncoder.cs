@@ -147,7 +147,10 @@ public sealed class ChimpEncoder(IBitWriter writer, bool leaveOpen = false)
             writer.WriteBits((ulong)(encodedWindowWidth - 1), 6);
 
             // payload вырезаем сдвигом на истинный trailing
-            var payload = (encodedWindowWidth == 64) ? xor : ((xor >> trailingZeros) & ((1UL << encodedWindowWidth) - 1));
+            var payload =
+                (encodedWindowWidth == 64)
+                    ? xor
+                    : ((xor >> trailingZeros) & ((1UL << encodedWindowWidth) - 1));
             writer.WriteBits(payload, encodedWindowWidth);
 
             // Обновляем «липкое» окно

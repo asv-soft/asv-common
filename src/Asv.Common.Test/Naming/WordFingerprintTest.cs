@@ -26,7 +26,10 @@ public class WordFingerprintTest
         var id = Guid.Parse("c9a646d3-9c61-4cb7-bfcd-ee2522c8f633");
         var culture = CultureInfo.InvariantCulture;
         Assert.Equal("masterful linden sand", WordFingerprint.Generate(id, culture: culture));
-        Assert.Equal(WordFingerprint.Generate(id.ToString("D"), culture: culture), WordFingerprint.Generate(id, culture: culture));
+        Assert.Equal(
+            WordFingerprint.Generate(id.ToString("D"), culture: culture),
+            WordFingerprint.Generate(id, culture: culture)
+        );
         Assert.Equal(3, WordFingerprint.Generate(Guid.Empty).Split(' ').Length);
     }
 
@@ -44,7 +47,10 @@ public class WordFingerprintTest
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru-RU");
             Assert.Equal("героический порфировый спектр", WordFingerprint.Generate("station-01"));
-            Assert.Equal("heroic porphyry spectrum", WordFingerprint.Generate("station-01", culture: CultureInfo.GetCultureInfo("fr-FR")));
+            Assert.Equal(
+                "heroic porphyry spectrum",
+                WordFingerprint.Generate("station-01", culture: CultureInfo.GetCultureInfo("fr-FR"))
+            );
         }
         finally
         {
@@ -65,7 +71,11 @@ public class WordFingerprintTest
             var words = new HashSet<string>(StringComparer.Ordinal);
             for (var index = 0; index < 256; index++)
             {
-                var key = "WordFingerprint_" + category + "_" + index.ToString("D3", CultureInfo.InvariantCulture);
+                var key =
+                    "WordFingerprint_"
+                    + category
+                    + "_"
+                    + index.ToString("D3", CultureInfo.InvariantCulture);
                 expectedKeys.Add(key);
                 var value = manager.GetString(key, culture);
                 Assert.NotNull(value);
@@ -75,10 +85,11 @@ public class WordFingerprintTest
                 {
                     Assert.True(
                         value.EndsWith("ый", StringComparison.Ordinal)
-                        || value.EndsWith("ий", StringComparison.Ordinal)
-                        || value.EndsWith("ой", StringComparison.Ordinal)
-                        || value.EndsWith("ийся", StringComparison.Ordinal),
-                        key);
+                            || value.EndsWith("ий", StringComparison.Ordinal)
+                            || value.EndsWith("ой", StringComparison.Ordinal)
+                            || value.EndsWith("ийся", StringComparison.Ordinal),
+                        key
+                    );
                 }
             }
 
@@ -87,8 +98,11 @@ public class WordFingerprintTest
 
         var resources = manager.GetResourceSet(culture, true, true);
         Assert.NotNull(resources);
-        var actualKeys = resources.Cast<DictionaryEntry>().Select(entry => (string)entry.Key)
-            .Where(key => key.StartsWith("WordFingerprint_", StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+        var actualKeys = resources
+            .Cast<DictionaryEntry>()
+            .Select(entry => (string)entry.Key)
+            .Where(key => key.StartsWith("WordFingerprint_", StringComparison.Ordinal))
+            .ToHashSet(StringComparer.Ordinal);
         Assert.True(expectedKeys.SetEquals(actualKeys));
     }
 }

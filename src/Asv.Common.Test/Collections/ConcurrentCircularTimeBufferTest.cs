@@ -16,7 +16,8 @@ public class ConcurrentCircularTimeBufferTest
     {
         var epoch = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         using var buffer = new ConcurrentCircularTimeBuffer<int>(
-            TimeSpan.FromMinutes(1), value => epoch.AddSeconds(value)
+            TimeSpan.FromMinutes(1),
+            value => epoch.AddSeconds(value)
         );
         buffer.Push(20);
         buffer.Push(10);
@@ -29,7 +30,10 @@ public class ConcurrentCircularTimeBufferTest
     [Fact]
     public void GetItemsWithTimeMoreThen_EmptyBuffer_ReturnsEmpty()
     {
-        using var buffer = new ConcurrentCircularTimeBuffer<DateTime>(TimeSpan.FromMinutes(1), value => value);
+        using var buffer = new ConcurrentCircularTimeBuffer<DateTime>(
+            TimeSpan.FromMinutes(1),
+            value => value
+        );
         Assert.Empty(buffer.GetItemsWithTimeMoreThen(DateTime.MinValue));
     }
 }

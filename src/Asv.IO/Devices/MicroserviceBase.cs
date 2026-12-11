@@ -138,7 +138,9 @@ public abstract class MicroserviceBase<TBaseMessage> : AsyncDisposableWithCancel
         var tcs = new TaskCompletionSource<TResult>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        await using var c1 = linkedCancel.Token.Register(() => tcs.TrySetCanceled(), false).ConfigureAwait(false);
+        await using var c1 = linkedCancel
+            .Token.Register(() => tcs.TrySetCanceled(), false)
+            .ConfigureAwait(false);
 
         using var subscribe = InternalFilteredDeviceMessages.Subscribe(x =>
         {
@@ -179,7 +181,9 @@ public abstract class MicroserviceBase<TBaseMessage> : AsyncDisposableWithCancel
         var tcs = new TaskCompletionSource<TAnswerPacket>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
-        await using var c1 = linkedCancel.Token.Register(() => tcs.TrySetCanceled(), false).ConfigureAwait(false);
+        await using var c1 = linkedCancel
+            .Token.Register(() => tcs.TrySetCanceled(), false)
+            .ConfigureAwait(false);
 
         filter ??= _ => true;
         using var subscribe = InternalFilterFirstAsync(filter).Subscribe(v => tcs.TrySetResult(v));

@@ -123,7 +123,11 @@ namespace Asv.Common
             // Preserve the legacy UTF-8 encoding, SHA-1 algorithm and stored parameters.
             ArgumentNullException.ThrowIfNull(password);
             return Rfc2898DeriveBytes.Pbkdf2(
-                Encoding.UTF8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA1, outputBytes
+                Encoding.UTF8.GetBytes(password),
+                salt,
+                iterations,
+                HashAlgorithmName.SHA1,
+                outputBytes
             );
         }
     }

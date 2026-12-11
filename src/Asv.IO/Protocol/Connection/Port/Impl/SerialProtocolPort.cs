@@ -94,7 +94,8 @@ public sealed class SerialProtocolPort : ProtocolPort<SerialProtocolPortConfig>
         _context = context;
     }
 
-    protected override string DefaultDisplayName => "Serial · " + ProtocolConnectionDisplay.SerialName(_config);
+    protected override string DefaultDisplayName =>
+        "Serial · " + ProtocolConnectionDisplay.SerialName(_config);
 
     public override PortTypeInfo TypeInfo => Info;
 

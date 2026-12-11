@@ -494,7 +494,10 @@ namespace Asv.Common
         public static long RoundUpToMultiplePowerOfTwo(long n, int factor)
         {
             // Assert that factor is a power of two.
-            Debug.Assert(factor > 0 && (factor & (factor - 1)) == 0, "Factor must be a positive power of two.");
+            Debug.Assert(
+                factor > 0 && (factor & (factor - 1)) == 0,
+                "Factor must be a positive power of two."
+            );
             return (n + (factor - 1)) & ~(factor - 1);
         }
 

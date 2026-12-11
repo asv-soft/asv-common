@@ -114,7 +114,8 @@ namespace Asv.IO
                         if ((DateTime.Now - _lastData).TotalMilliseconds > _cfg.ReconnectTimeout)
                         {
                             await tcp.GetStream()
-                                .WriteAsync([], 0, 0, cancellationTokenSource.Token).ConfigureAwait(false);
+                                .WriteAsync([], 0, 0, cancellationTokenSource.Token)
+                                .ConfigureAwait(false);
                         }
                     }
                     if (tcp.Available != 0)
@@ -122,7 +123,8 @@ namespace Asv.IO
                         _lastData = DateTime.Now;
                         var buff = new byte[tcp.Available];
                         var readed = await tcp.GetStream()
-                            .ReadAsync(buff, 0, buff.Length, cancellationTokenSource.Token).ConfigureAwait(false);
+                            .ReadAsync(buff, 0, buff.Length, cancellationTokenSource.Token)
+                            .ConfigureAwait(false);
                         Debug.Assert(readed == buff.Length, "Expected: readed == buff.Length");
                         if (readed != 0)
                         {

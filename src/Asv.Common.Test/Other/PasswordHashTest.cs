@@ -9,9 +9,15 @@ public class PasswordHashTest
     [Theory]
     [InlineData("password", "1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYX:Yw1VJ4OcjBaeRIjBDCmezbaZp5k=")]
     [InlineData("", "1000:AAECAwQFBgcICQoLDA0ODxAREhMUFRYX:E1T58XMnJMafYHfOYWngtKtdmkXzqkeT")]
-    [InlineData("Пароль🔑", "4096:AAECAwQFBgcICQoLDA0ODxAREhMUFRYX:kLl2Y+HpmaeeZclY9+bVtkl96IpirAILPZ8IgirTfng=")]
+    [InlineData(
+        "Пароль🔑",
+        "4096:AAECAwQFBgcICQoLDA0ODxAREhMUFRYX:kLl2Y+HpmaeeZclY9+bVtkl96IpirAILPZ8IgirTfng="
+    )]
     [InlineData("nul\0password", "1500:AAECAwQFBgcICQoLDA0ODxAREhMUFRYX:GCenmxG6IALaHydO1xP5vw==")]
-    public void ValidatePassword_AcceptsLegacyVectors_RejectsWrongPassword(string password, string hash)
+    public void ValidatePassword_AcceptsLegacyVectors_RejectsWrongPassword(
+        string password,
+        string hash
+    )
     {
         Assert.True(PasswordHash.ValidatePassword(password, hash));
         Assert.False(PasswordHash.ValidatePassword(password + "wrong", hash));

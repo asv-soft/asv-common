@@ -12,6 +12,7 @@ namespace Asv.Common.Test.Other
             a.SetBitU(5, 5, 0b1111_1);
             Assert.Equal(0b0000_0000_0000_0000_0000_0011_1110_0000U, a.Value);
         }
+
         [Fact]
         public void GetBitU_AllWidths_ReturnsOnlyRequestedBits()
         {
@@ -69,7 +70,9 @@ namespace Asv.Common.Test.Other
         {
             var bits = new UintBitArray(5, 32);
             Assert.Throws<ArgumentOutOfRangeException>(() => bits.GetBitU(index, size));
-            Assert.Throws<ArgumentOutOfRangeException>(() => bits.SetBitU(index, size, uint.MaxValue));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                bits.SetBitU(index, size, uint.MaxValue)
+            );
             Assert.Equal(5U, bits.Value);
         }
     }
