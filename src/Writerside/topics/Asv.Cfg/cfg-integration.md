@@ -4,7 +4,7 @@
 
 `OnChanged` is an R3 `Observable<KeyValuePair<string, object?>>`. A successful ordinary `Set` emits the key and the supplied value; `Remove` emits the key and null, even if the key did not exist. The event is not a deep copy of the object supplied to `Set`.
 
-```csharp
+```c#
 using Asv.Cfg;
 using R3;
 
@@ -23,7 +23,7 @@ Notifications run through the current call path; deferred JSON writes use the co
 
 `ConfigurationBase` validates keys and wraps failures from its public operations in `ConfigurationException`, publishing the error on `OnError` before throwing. Constructor failures occur before a caller can subscribe and may be argument, I/O, JSON, or configuration exceptions.
 
-```csharp
+```c#
 using Asv.Cfg;
 using R3;
 
@@ -48,7 +48,7 @@ Subscribing to `OnError` does not consume a thrown exception. Immediate writes n
 
 Implement `ICustomConfigurable` when one logical object needs custom keys or a different representation. `ConfigurationBase.Get<T>` creates or obtains the default instance and calls `Load(key, configuration)` instead of the backend's normal object deserializer. `Set` calls `Save` instead of saving that object as a token.
 
-```csharp
+```c#
 using Asv.Cfg;
 
 public sealed class CustomSettings : ICustomConfigurable
@@ -73,7 +73,7 @@ The derived key still follows normal validation. Do not call `Get<CustomSettings
 
 Derive from `ConfigurationBase` to implement reserved/available key enumeration, existence checks, reading, saving, and removal through its protected `InternalSafe*` methods. Let the base class own public validation and notification behavior. Choose locking and snapshot semantics explicitly; the base class does not make all operations transactional.
 
-For a whole-document JSON backend, derive from `JsonConfigurationBase`. Supply a load-stream callback and implement `BeginSaveChanges`, `EndSaveChanges`, and reserved-key enumeration. The base owns and closes the returned read/write streams; the backend owns the enclosing resource. See [JSON backends](Cfg-Json.md) for deferred-write limitations.
+For a whole-document JSON backend, derive from `JsonConfigurationBase`. Supply a load-stream callback and implement `BeginSaveChanges`, `EndSaveChanges`, and reserved-key enumeration. The base owns and closes the returned read/write streams; the backend owns the enclosing resource. See [JSON backends](cfg-json.md) for deferred-write limitations.
 
 ## Resource ownership
 

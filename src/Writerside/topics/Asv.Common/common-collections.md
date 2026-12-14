@@ -4,7 +4,7 @@
 
 `CircularBuffer2<T>` is a fixed-capacity ring buffer. `PushBack` on a full buffer discards the oldest front item; `PushFront` discards the back item.
 
-```csharp
+```c#
 using Asv.Common;
 
 var history = new CircularBuffer2<int>(3);
@@ -38,7 +38,7 @@ For both collections, a timestamp callback should consistently represent the ord
 
 `UintBitArray` stores up to 32 bits in a `uint`. Bit index zero is the least significant bit. The indexer accesses one bit; `GetBitU` and `SetBitU` access a range.
 
-```csharp
+```c#
 using Asv.Common;
 
 var flags = new UintBitArray(0, 32);

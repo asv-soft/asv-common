@@ -14,11 +14,11 @@ Models opt into small support interfaces and compose controllers instead of inhe
 
 | Task | Contracts and components | Guide |
 | --- | --- | --- |
-| Expose parent and child relationships | `ISupportParent<T>`, `ISupportChildren<T>`, `ISupportParentChange<T>` | [Tree](Tree.md) |
-| Dispatch an operation through the hierarchy | `ISupportRoutedEvents<T>`, `RoutedEventController` | [Routed events](RoutedEvents.md) |
-| Resolve a model by a stable path and track navigation history | Navigation controllers and paths | [Navigation](Navigation.md) |
-| Save and restore model state | Layout registrations, controllers, and stores | [Layout](Layout.md) |
-| Record and replay model changes | Undo controllers, handlers, histories, and stores | [Undo](Undo.md) |
+| Expose parent and child relationships | `ISupportParent<T>`, `ISupportChildren<T>`, `ISupportParentChange<T>` | [Tree](modeling-tree.md) |
+| Dispatch an operation through the hierarchy | `ISupportRoutedEvents<T>`, `RoutedEventController` | [Routed events](modeling-routed-events.md) |
+| Resolve a model by a stable path and track navigation history | Navigation controllers and paths | [Navigation](modeling-navigation.md) |
+| Save and restore model state | Layout registrations, controllers, and stores | [Layout](modeling-layout.md) |
+| Record and replay model changes | Undo controllers, handlers, histories, and stores | [Undo](modeling-undo.md) |
 
 ## Small support contracts
 
@@ -31,7 +31,7 @@ Models opt into small support interfaces and compose controllers instead of inhe
 
 These interfaces do not automatically add navigation, persistence, or undo. Implement and register each required behavior explicitly.
 
-```csharp
+```c#
 using Asv.Modeling;
 
 public sealed class DocumentIdentity(string id, int order)
@@ -54,7 +54,7 @@ A change to a property does not become undoable just because the object supports
 
 ## Lifetime and persistence
 
-The application owns controllers, subscriptions, and persistent stores. Dispose them with their owner and avoid retaining detached nodes through subscriptions. Root-dependent features should follow the attachment rules in [Tree](Tree.md).
+The application owns controllers, subscriptions, and persistent stores. Dispose them with their owner and avoid retaining detached nodes through subscriptions. Root-dependent features should follow the attachment rules in [Tree](modeling-tree.md).
 
 Keep persisted identifiers, navigation paths, layout keys, and undo change identifiers stable. Renaming them can make saved state or history impossible to resolve even when the C# code still compiles. Thread scheduling and UI-thread transitions belong to the integrating application.
 

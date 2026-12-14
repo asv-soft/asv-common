@@ -32,7 +32,7 @@ The current builder registers the standard transport types and simple formatter 
 
 ## Configuration
 
-```csharp
+```c#
 using Asv.IO;
 
 var factory = Protocol.Create(builder =>
@@ -57,7 +57,7 @@ Existing protocols need no new registration. `DefaultProtocolEncoder` delegates 
 
 A protocol that needs outbound stream state can register an encoder alongside its parser. For example, given the package's `ProtocolInfo` and encoder implementation:
 
-```csharp
+```c#
 builder.Protocols.RegisterEncoder(info, context => new MyProtocolEncoder());
 ```
 
@@ -65,7 +65,7 @@ The factory must return a fresh stateful encoder on each call. Each endpoint cre
 
 `IProtocolMessage`, `IProtocolBuilder`, and `IProtocolContext` keep their existing members. Encoder registration is an optional capability: `RegisterEncoder` requires a builder implementing `IProtocolEncoderBuilder` and throws `NotSupportedException` otherwise. A context without `IProtocolEncoderContext`, or without a factory for the requested protocol ID, uses `DefaultProtocolEncoder`. Existing custom builders and contexts therefore continue to support their existing protocols without implementing the new interfaces.
 
-For a manually owned stream, `context.CreateEncoder(protocolId)` creates the appropriate encoder. Retain that instance for the stream lifetime; calling it for every message would lose stream state. See [Serialization](IO-Serialization.md) for the encoder contract and explicit encoding helpers.
+For a manually owned stream, `context.CreateEncoder(protocolId)` creates the appropriate encoder. Retain that instance for the stream lifetime; calling it for every message would lose stream state. See [Serialization](io-serialization.md) for the encoder contract and explicit encoding helpers.
 
 ## Parsing
 
@@ -102,4 +102,4 @@ Use the configured `TimeProvider`, logger factory, and meter factory when implem
 - `src/Asv.IO/Protocol/Encoder/IProtocolEncoder.cs`, `ProtocolEncoderHelper.cs`, and `DefaultProtocolEncoder.cs`.
 - `src/Asv.IO/Example/Protocol/ExampleProtocol.cs`.
 
-See [Connections](IO-Connections.md) for transport composition and [Features and formatters](IO-Features.md) for message processing.
+See [Connections](io-connections.md) for transport composition and [Features and formatters](io-features.md) for message processing.

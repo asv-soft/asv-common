@@ -16,16 +16,16 @@ The package depends on R3 for reactive helpers and Geodesy for geographic calcul
 
 | Task | Main types | Guide |
 | --- | --- | --- |
-| Own resources and subscriptions | `DisposableOnce`, `AsyncDisposableOnce`, `DisposableHelper` | [Resource lifetime and execution](Common-Lifetime.md) |
-| Keep a bounded history or manipulate bit fields | `CircularBuffer2<T>`, `UintBitArray` | [Collections and bit fields](Common-Collections.md) |
-| Parse user input and handle validation failures | `InvariantNumberParser`, `ValidationResult`, `LocalizedException` | [Values, validation, and utilities](Common-Values.md) |
-| Work with time, identifiers, or display names | `ITimeService`, `ShortGuid`, `WordFingerprint` | [Values, validation, and utilities](Common-Values.md) |
+| Own resources and subscriptions | `DisposableOnce`, `AsyncDisposableOnce`, `DisposableHelper` | [Resource lifetime and execution](common-lifetime.md) |
+| Keep a bounded history or manipulate bit fields | `CircularBuffer2<T>`, `UintBitArray` | [Collections and bit fields](common-collections.md) |
+| Parse user input and handle validation failures | `InvariantNumberParser`, `ValidationResult`, `LocalizedException` | [Values, validation, and utilities](common-values.md) |
+| Work with time, identifiers, or display names | `ITimeService`, `ShortGuid`, `WordFingerprint` | [Values, validation, and utilities](common-values.md) |
 
 ## First example
 
 `InvariantNumberParser` returns a validation result instead of requiring callers to catch an exception for ordinary invalid input:
 
-```csharp
+```c#
 using Asv.Common;
 
 var result = InvariantNumberParser.TryParse("2.5k", out double value);

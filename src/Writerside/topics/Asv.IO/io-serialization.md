@@ -26,7 +26,7 @@ The span is passed by reference so implementations can advance it as they consum
 
 `IProtocolEncoder` is the boundary between a message's serialized representation and the bytes sent on one outbound stream. It supports protocols whose framing depends on previous words or whose final frame can be shorter than the reserved capacity:
 
-```csharp
+```c#
 public interface IProtocolEncoder
 {
     int GetMaxByteSize(IProtocolMessage message);
@@ -42,7 +42,7 @@ A stateful implementation validates capacity and message data before committing 
 
 The canonical message serialization remains available for operations such as hashing, `CopyTo`, and `BinaryClone`. Those operations do not use a stream encoder or advance its state. Existing strict `Serialize()` helpers retain their size checks and behavior. For output that may vary in size or depend on stream state, use the explicit encoder helpers:
 
-```csharp
+```c#
 IProtocolEncoder encoder = DefaultProtocolEncoder.Instance;
 
 byte[] frame = message.EncodeToArray(encoder);
@@ -60,7 +60,7 @@ The caller owns the encoder passed to these helpers and must order the entire en
 
 ## Round Trip
 
-```csharp
+```c#
 using Asv.IO;
 
 var original = new ExampleMessage2
@@ -90,7 +90,7 @@ Treat lengths read from a stream as input to validate before allocating or resiz
 
 `BinSerialize` string prefixes describe the number of UTF-8 bytes, including when calculating the space needed for a multibyte string. The existing `string` write and size overloads normalize `null`, empty, and whitespace-only strings to an empty encoded string; the `ReadOnlySpan<char>` overloads preserve whitespace. Use an explicit byte limit when the surrounding protocol defines one:
 
-```csharp
+```c#
 string text = BinSerialize.ReadString(stream, maxByteCount: 64 * 1024);
 
 string value = string.Empty;
@@ -148,4 +148,4 @@ Array and nested-object properties can be mutable even when their containing mes
 - `src/Asv.IO/Streams/IDataStream.cs`.
 - `src/Asv.IO/Example/Protocol/ExampleMessageBase.cs` and `ExampleParser.cs`.
 
-See [Fields and visitors](IO-Visitors.md) for inspecting values and [Protocols](IO-Protocols.md) for stream decoding.
+See [Fields and visitors](io-visitors.md) for inspecting values and [Protocols](io-protocols.md) for stream decoding.

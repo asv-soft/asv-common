@@ -6,7 +6,7 @@
 
 Derive from `DisposableOnce` and implement `InternalDisposeOnce`. The base class marks the object as disposed before calling this method and invokes it at most once. Call `ThrowIfDisposed` from operations that must reject use after disposal.
 
-```csharp
+```c#
 using Asv.Common;
 using R3;
 
@@ -63,7 +63,7 @@ The compatibility `CancelAfter(delay, timeProvider)` extension delegates to the 
 
 `LockByKeyExecutor<TKey>` executes synchronous callbacks under a lock associated with a key. Calls using the same executor and equal keys are serialized; different keys can execute concurrently.
 
-```csharp
+```c#
 using Asv.Common;
 
 var executor = new LockByKeyExecutor<string>(StringComparer.Ordinal);

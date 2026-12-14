@@ -116,7 +116,7 @@ flowchart TD
 
 Register a member with `IUndoController.Register(...)` when custom undo/redo behavior is needed.
 
-```csharp
+```c#
 var sink = Undo.Register<ValueUndoChange<string>>(
     "Title",
     change => Title.Value = change.OldValue,
@@ -126,7 +126,7 @@ var sink = Undo.Register<ValueUndoChange<string>>(
 
 For common value and collection cases, use the mixins:
 
-```csharp
+```c#
 Undo.Create(nameof(Title), Title);
 Undo.Create(nameof(Items), Items);
 ```
@@ -139,7 +139,7 @@ Undo and redo operations must not create new history entries while they are appl
 
 Use `IUndoController.SuppressChangePublication()` for broader scopes where multiple changes should not be recorded:
 
-```csharp
+```c#
 using (Undo.SuppressChangePublication())
 {
     Title.Value = restoredTitle;

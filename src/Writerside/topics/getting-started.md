@@ -39,6 +39,12 @@ src/
 
 ## Adding Documentation
 
-Add new documentation as Markdown files under `src/Writerside/topics` and register them in `src/Writerside/asv-common.tree`.
+Add new documentation as Markdown files under `src/Writerside/topics` and register them in
+`src/Writerside/asv-common.tree`:
 
-Use concise, descriptive file names. The topic file name becomes the generated page URL, so prefer names such as `getting-started.md` or `configuration.md` over generic names such as `topic.md`.
+- Keep repository-level pages directly under `src/Writerside/topics/`.
+- Place package documentation in a matching package folder such as `src/Writerside/topics/Asv.IO/`.
+
+Use concise, descriptive lowercase kebab-case file names that are unique across all topic folders, with a package
+prefix for package guides (for example `io-connections.md` or `modeling-tree.md`). The topic file name becomes the
+generated page URL, so prefer descriptive names over generic names such as `topic.md`.

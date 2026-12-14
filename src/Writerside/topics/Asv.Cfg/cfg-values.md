@@ -30,7 +30,7 @@ Public method signatures and storage formats are unchanged, but key identity is 
 
 ## Reading and writing
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var configuration = new InMemoryConfiguration();
@@ -50,7 +50,7 @@ JSON-backed values are serialized snapshots. Treat the loaded object as a detach
 
 Renaming a settings type changes its implicit key. Types with the same simple name in different namespaces share an implicit key. Generic type names can contain characters rejected by key validation. Use explicit stable keys when these constraints matter.
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var configuration = new InMemoryConfiguration();

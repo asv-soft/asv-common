@@ -2,7 +2,7 @@
 
 The layout layer saves and restores model state by navigation path and a local layout identifier. Typical values include panel widths, expanded sections, selected views, and filter settings. It is independent of visual layout measurement: `Asv.Modeling` does not arrange controls or know about Avalonia panels.
 
-A node registers the values it can restore. A manager attached to a tree root catches routed load/save events and forwards them to a store. This separates local state handling from persistence and follows the same [tree](Tree.md), [routed event](RoutedEvents.md), and [navigation](Navigation.md) contracts as the other modeling features.
+A node registers the values it can restore. A manager attached to a tree root catches routed load/save events and forwards them to a store. This separates local state handling from persistence and follows the same [tree](modeling-tree.md), [routed event](modeling-routed-events.md), and [navigation](modeling-navigation.md) contracts as the other modeling features.
 
 ## Core Types
 
@@ -55,7 +55,7 @@ Use stable node IDs and arguments when state should survive reopening a page. Re
 
 Registering a value creates a sink; it does not load the value immediately. Duplicate layout IDs on the same controller are rejected. Dispose a registration before replacing it with another registration using the same ID.
 
-```csharp
+```c#
 using Asv.Modeling;
 
 static async ValueTask SaveAndRestoreWidthAsync(
@@ -123,7 +123,7 @@ sequenceDiagram
 
 The trigger overload combines a registration with an R3 subscription. On each trigger, it obtains the current value and saves it. A null result is skipped for types that can represent null.
 
-```csharp
+```c#
 using Asv.Modeling;
 using R3;
 
@@ -140,13 +140,13 @@ static IDisposable RegisterWidth(
 
 The trigger's payload does not become the stored value automatically: the `save` function supplies that value. The returned disposable owns both the registration and the trigger subscription. Registration still does not initiate loading.
 
-Choose a save trigger that reflects a meaningful change. If applying a loaded value raises that same trigger, prevent an unwanted save feedback loop in the application. The layout helper does not suppress publication during loading, and it does not record [undo](Undo.md) changes by itself.
+Choose a save trigger that reflects a meaningful change. If applying a loaded value raises that same trigger, prevent an unwanted save feedback loop in the application. The layout helper does not suppress publication during loading, and it does not record [undo](modeling-undo.md) changes by itself.
 
 ## Load When Attached To A Root
 
 Register values before requesting automatic root-based loading. Root tracking provides the point at which the node has a usable parent chain and can reach the manager.
 
-```csharp
+```c#
 using Asv.Modeling;
 
 static IDisposable RestoreWhenAttached<TRoot>(
@@ -168,7 +168,7 @@ Dispose the returned subscription with the node. Ensure the manager exists befor
 
 `JsonTokenLayoutStore` keeps serialized `JToken` snapshots in memory and writes one human-readable `layout.json` file under the supplied storage directory.
 
-```csharp
+```c#
 using Asv.Modeling;
 
 var directory = Path.Combine(Path.GetTempPath(), "asv-layout-" + Guid.NewGuid().ToString("N"));

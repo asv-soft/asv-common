@@ -4,7 +4,7 @@
 
 ## Create or open a file
 
-```csharp
+```c#
 using Asv.Cfg;
 using Asv.Common;
 
@@ -51,4 +51,4 @@ Older versions are accepted without an upgrade. Opening an old file does not rew
 
 Loading missing metadata uses the regular default-creation path, which can add an empty `FileInfo` entry before creation is rejected. A failed open is therefore not guaranteed to leave the supplied archive untouched. Inspect untrusted files using a disposable copy when preserving the original bytes matters.
 
-Keep migration logic version-specific and preserve a recoverable original before rewriting a file. Rejecting a future version protects format interpretation; it is not a signature or authenticity check. ZIP finalization and stream ownership follow [Archive backends](Cfg-Archives.md).
+Keep migration logic version-specific and preserve a recoverable original before rewriting a file. Rejecting a future version protects format interpretation; it is not a signature or authenticity check. ZIP finalization and stream ownership follow [Archive backends](cfg-archives.md).

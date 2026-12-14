@@ -4,9 +4,9 @@
 
 `InvariantNumberParser.TryParse` has overloads for `double`, `int`, and `uint`, including minimum and maximum bounds. Check `ValidationResult.IsSuccess` before using the output value.
 
-The parser accepts decimal input independently of the current numeric culture and supports multipliers such as `k` for thousands and `M` for millions. This is user-input parsing; use the matching [Asv.IO serialization APIs](IO-Serialization.md) for protocol fields.
+The parser accepts decimal input independently of the current numeric culture and supports multipliers such as `k` for thousands and `M` for millions. This is user-input parsing; use the matching [Asv.IO serialization APIs](io-serialization.md) for protocol fields.
 
-```csharp
+```c#
 using System.Globalization;
 using Asv.Common;
 
@@ -34,7 +34,7 @@ Other helpers, including `IncrementalRateCounter`, accept a .NET `TimeProvider`.
 
 `ShortGuid` offers a compact GUID representation. `SemVersion` handles semantic-version values. These have different purposes from `WordFingerprint`, which creates a localized three-word display phrase.
 
-```csharp
+```c#
 using System.Globalization;
 using Asv.Common;
 
