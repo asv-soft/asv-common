@@ -28,7 +28,7 @@ flowchart LR
 
 A field builder can provide `Title`, `Description`, `Units`, `FormatString`, and enum metadata. These are optional hints. Keep the canonical field name and raw value available even when a UI presents a friendly title, unit, or symbolic value.
 
-```csharp
+```c#
 using Asv.IO;
 
 var field = Field.CreateBuilder()
@@ -45,7 +45,7 @@ Console.WriteLine($"{field.Name}: {field.GetUnits()}");
 
 ## Reading Values
 
-```csharp
+```c#
 using Asv.IO;
 
 var message = new ExampleMessage2
@@ -91,4 +91,4 @@ Visitor callbacks do not guarantee offsets into the original packet. Linking a f
 - `src/Asv.IO/Visitable/Visitors/PrintValueVisitor.cs`, `FieldVisitor.cs`, and `FullVisitorBase.cs`.
 - `src/Asv.IO.Test/Visitable`.
 
-See [Serialization](IO-Serialization.md) for binary contracts and [Devices](IO-Devices.md) for device identification.
+See [Serialization](io-serialization.md) for binary contracts and [Devices](io-devices.md) for device identification.

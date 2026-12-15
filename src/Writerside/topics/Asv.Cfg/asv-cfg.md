@@ -12,7 +12,7 @@ The project currently targets `net10.0` through `src/Directory.Build.props`. It 
 
 ## First configuration
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var configuration = new InMemoryConfiguration();
@@ -44,11 +44,11 @@ These backends share operations, but differ in notifications on default creation
 
 ## Guides
 
-- [Keys, typed values, and updates](Cfg-Values.md)
-- [In-memory and JSON file backends](Cfg-Json.md)
-- [Packages and ZIP archives](Cfg-Archives.md)
-- [Versioned files](Cfg-Versioning.md)
-- [Notifications, lifetime, and extension points](Cfg-Integration.md)
+- [Keys, typed values, and updates](cfg-values.md)
+- [In-memory and JSON file backends](cfg-json.md)
+- [Packages and ZIP archives](cfg-archives.md)
+- [Versioned files](cfg-versioning.md)
+- [Notifications, lifetime, and extension points](cfg-integration.md)
 
 Configuration serialization is not encryption. Keep credentials in an appropriate secret store and avoid writing configuration values to logs.
 

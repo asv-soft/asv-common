@@ -21,11 +21,11 @@ When adding a new dependency, check that it does not create a cycle or pull impl
 
 | Package | Add code here when it is about |
 | --- | --- |
-| [Asv.Common](Asv-Common.md) | Cross-cutting primitives that are useful without domain-specific dependencies. |
-| [Asv.Cfg](Asv-Cfg.md) | Reading, writing, storing, and versioning configuration data. |
+| [Asv.Common](asv-common.md) | Cross-cutting primitives that are useful without domain-specific dependencies. |
+| [Asv.Cfg](asv-cfg.md) | Reading, writing, storing, and versioning configuration data. |
 | `Asv.Composition` | Module discovery, named exports, metadata, and composition container helpers. |
-| [Asv.IO](Asv-IO.md) | Transport, protocol parsing, binary serialization, endpoint routing, and device communication. |
-| [Asv.Modeling](Asv-Modeling.md) | UI-agnostic application model behavior such as identity, tree structure, focus, navigation, layout, and undo. |
+| [Asv.IO](asv-io.md) | Transport, protocol parsing, binary serialization, endpoint routing, and device communication. |
+| [Asv.Modeling](asv-modeling.md) | UI-agnostic application model behavior such as identity, tree structure, focus, navigation, layout, and undo. |
 | `Asv.Store` | Persistent storage formats, packages, hierarchical stores, and time-series data. |
 | `Asv.XUnit` | Shared test-only helpers for xUnit-based projects. |
 

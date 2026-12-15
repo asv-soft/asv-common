@@ -2,7 +2,7 @@
 
 `Asv.IO` separates byte transport, protocol decoding, message processing, and logical devices. An application can use the same connection contracts with different protocols without depending on concrete packet classes or transport implementations.
 
-This section follows the architectural guides for [Asv.Modeling](Asv-Modeling.md): contracts first, then data flow, ownership, and short examples. The current source and tests are authoritative for exact behavior.
+This section follows the architectural guides for [Asv.Modeling](asv-modeling.md): contracts first, then data flow, ownership, and short examples. The current source and tests are authoritative for exact behavior.
 
 ## Layers
 
@@ -21,18 +21,18 @@ The receive path above describes aggregation. Sending goes from a chosen connect
 
 | Area | Main contracts | Guide |
 | --- | --- | --- |
-| Construction and decoding | `IProtocolFactory`, `IProtocolBuilder`, `IProtocolParser` | [Protocols](IO-Protocols.md) |
-| Transport and aggregation | `IProtocolConnection`, `IProtocolRouter`, `IProtocolPort`, `IProtocolEndpoint` | [Connections](IO-Connections.md) |
-| Processing and formatting | `IProtocolFeature`, `IProtocolMessageFormatter` | [Features and formatters](IO-Features.md) |
-| Binary representation and outbound encoding | `ISpanSerializable`, `ISizedSpanSerializable`, `IProtocolMessage`, `IProtocolEncoder` | [Serialization](IO-Serialization.md) |
-| Structured field access | `IVisitable`, `IVisitor`, `Field`, `IFieldType` | [Fields and visitors](IO-Visitors.md) |
-| Device identity and lifecycle | `IDeviceExplorer`, `IClientDeviceFactory`, `DeviceAddress`, `IClientDevice` | [Devices](IO-Devices.md) |
+| Construction and decoding | `IProtocolFactory`, `IProtocolBuilder`, `IProtocolParser` | [Protocols](io-protocols.md) |
+| Transport and aggregation | `IProtocolConnection`, `IProtocolRouter`, `IProtocolPort`, `IProtocolEndpoint` | [Connections](io-connections.md) |
+| Processing and formatting | `IProtocolFeature`, `IProtocolMessageFormatter` | [Features and formatters](io-features.md) |
+| Binary representation and outbound encoding | `ISpanSerializable`, `ISizedSpanSerializable`, `IProtocolMessage`, `IProtocolEncoder` | [Serialization](io-serialization.md) |
+| Structured field access | `IVisitable`, `IVisitor`, `Field`, `IFieldType` | [Fields and visitors](io-visitors.md) |
+| Device identity and lifecycle | `IDeviceExplorer`, `IClientDeviceFactory`, `DeviceAddress`, `IClientDevice` | [Devices](io-devices.md) |
 
 ## A Hardware-Free Exchange
 
 The example protocol is included in the package and can be used with a virtual connection. This exchange does not open network or serial ports.
 
-```csharp
+```c#
 using Asv.IO;
 using R3;
 

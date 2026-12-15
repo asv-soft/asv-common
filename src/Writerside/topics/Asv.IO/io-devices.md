@@ -152,4 +152,4 @@ The shared layer has no mandatory system/component fields or protocol-specific a
 - `src/Asv.IO.Test/Devices/Explorer/DeviceAddressExplorerTest.cs` covers live source lookup, address deduplication, factory ownership, collisions, and address lifecycle.
 - `src/Asv.IO.Test/Devices/DeviceLifetimeRegressionTest.cs`, `ProtocolRequestLifetimeTest.cs`, and `Protocol/Tools/ProtocolMessageTransponderLifetimeTest.cs`.
 
-See [Connections](IO-Connections.md) for transport identity and [Fields and visitors](IO-Visitors.md) for protocol-independent field inspection.
+See [Connections](io-connections.md) for transport identity and [Fields and visitors](io-visitors.md) for protocol-independent field inspection.

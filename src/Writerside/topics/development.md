@@ -32,13 +32,18 @@ For Writerside topics:
 
 - Use Markdown for short conceptual pages and contributor-facing guidance.
 - Use one top-level `#` heading per topic.
-- Give files stable, descriptive names because they are used as generated page URLs.
+- Place repository-level pages in `src/Writerside/topics/` and package topics in `src/Writerside/topics/<PackageName>/`.
+- Give files stable, globally unique lowercase kebab-case names (prefixed by package area for package guides) because
+  file names are used for topic resolution and generated page URLs.
 - Keep table-of-contents entries in `asv-common.tree` in reader workflow order.
 - Prefer linking to existing code or tests over copying long implementation details.
 
 ## Code Block Languages
 
-Use `csharp` for C# examples, `bash` for shell commands, and `mermaid` for diagrams. For blocks without syntax highlighting, use Writerside's `plain text` identifier rather than `text`, which produces `CDE016` in this documentation. See the [Writerside code-block reference](https://www.jetbrains.com/help/writerside/semantic-markup-reference.html#code-block) for the plain-text language setting.
+Use `c#` for C# examples, `bash` for shell commands, and `mermaid` for diagrams. For blocks without syntax highlighting,
+use Writerside's `plain text` identifier rather than `text`, which produces `CDE016` in this documentation. See the
+[Writerside code-block reference](https://www.jetbrains.com/help/writerside/semantic-markup-reference.html#code-block)
+for the plain-text language setting.
 
 ## Publishing Documentation
 

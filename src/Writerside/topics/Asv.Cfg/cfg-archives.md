@@ -2,9 +2,9 @@
 
 ## JsonPackageConfiguration
 
-This backend writes all keys into one JSON part of an existing `System.IO.Packaging.Package`. It derives from `JsonConfigurationBase`, so it uses an in-memory case-insensitive dictionary and supports the deferred-save and sorting options described in [JSON backends](Cfg-Json.md).
+This backend writes all keys into one JSON part of an existing `System.IO.Packaging.Package`. It derives from `JsonConfigurationBase`, so it uses an in-memory case-insensitive dictionary and supports the deferred-save and sorting options described in [JSON backends](cfg-json.md).
 
-```csharp
+```c#
 using System.IO.Packaging;
 using Asv.Cfg;
 
@@ -37,7 +37,7 @@ The caller owns the package. Dispose the configuration before the package. The b
 
 ## ZipJsonConfiguration
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var stream = new MemoryStream();
@@ -52,7 +52,7 @@ Console.WriteLine(reopened.Get("RetryCount", 0));
 
 The constructor takes a stream, optional `leaveOpen` (false by default), and an optional logger. It opens `ZipArchiveMode.Update`; use a stream supporting the operations required by update mode, such as a read/write seekable file or `MemoryStream`.
 
-Each key is stored as `<key>.json`. Saving locates the entry using `DefaultKeyComparer`, preserves its full stored name, and replaces its payload. The archive has an instance-level lock, but the whole multi-call read/update/write sequence is not atomic. Lookup, replacement, and removal use the same comparer. Conflicting entry names are rejected before modification, as described in [Keys and values](Cfg-Values.md).
+Each key is stored as `<key>.json`. Saving locates the entry using `DefaultKeyComparer`, preserves its full stored name, and replaces its payload. The archive has an instance-level lock, but the whole multi-call read/update/write sequence is not atomic. Lookup, replacement, and removal use the same comparer. Conflicting entry names are rejected before modification, as described in [Keys and values](cfg-values.md).
 
 Disposing the configuration disposes its archive and finalizes the ZIP structure. It closes the underlying stream unless `leaveOpen` is true. Finish disposal before reading, copying, or exporting the completed ZIP. With nested `using` declarations, dispose the configuration before its stream.
 

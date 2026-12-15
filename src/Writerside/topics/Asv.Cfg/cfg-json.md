@@ -8,7 +8,7 @@ It is suitable for isolated tests, but its default serializer differs from persi
 
 ## JsonConfiguration: a folder of files
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var configuration = new JsonConfiguration("settings");
@@ -25,7 +25,7 @@ When a missing key is created by `Get`, this backend writes it directly instead 
 
 ## JsonOneFileConfiguration: one document
 
-```csharp
+```c#
 using Asv.Cfg;
 
 using var configuration = new JsonOneFileConfiguration(
@@ -57,7 +57,7 @@ A non-null delay uses R3 `ThrottleLast` with the supplied `TimeProvider`, defaul
 
 The current public API has no explicit `Flush` method. Disposal tears down the save subscriptions but contains no explicit final-save step, so do not rely on it as a durable flush guarantee for pending delayed changes. Use immediate saves when persistence must finish before returning or shutting down.
 
-Save failures are published to `OnError`. With deferred saves they occur after the original call and cannot be handled solely by catching exceptions around `Set`. See [Integration](Cfg-Integration.md).
+Save failures are published to `OnError`. With deferred saves they occur after the original call and cannot be handled solely by catching exceptions around `Set`. See [Integration](cfg-integration.md).
 
 ## Testing file behavior
 

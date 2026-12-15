@@ -109,7 +109,7 @@ sequenceDiagram
 
 Register handlers through `Events.Catch(...)`. The returned `IDisposable` unregisters the handler.
 
-```csharp
+```c#
 var subscription = owner.Events.Catch<NavigateEvent<IViewModel>>(
     async (node, e, cancel) =>
     {

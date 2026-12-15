@@ -26,7 +26,7 @@ flowchart LR
 
 Features can run at endpoint, port, and router levels. Check the supplied connection type when behavior belongs to one particular level. A TX feature is a processing hook, not evidence that bytes have already been written.
 
-Feature calls for one message at a given connection level are awaited sequentially. Built-in physical endpoints also await RX forwarding through their parent port and router, so slow features apply backpressure to the receive pipeline. The synchronous compatibility RX publisher used by virtual ports and custom synchronous publishers instead holds up to 100 pending messages in FIFO order and drops a new arrival when that queue is full. See [Connections](IO-Connections.md) for queue and event-stage details.
+Feature calls for one message at a given connection level are awaited sequentially. Built-in physical endpoints also await RX forwarding through their parent port and router, so slow features apply backpressure to the receive pipeline. The synchronous compatibility RX publisher used by virtual ports and custom synchronous publishers instead holds up to 100 pending messages in FIFO order and drops a new arrival when that queue is full. See [Connections](io-connections.md) for queue and event-stage details.
 
 Honor the supplied cancellation token in asynchronous feature work. Connection shutdown can stop waiting for a feature that ignores cancellation, but cannot stop the feature's own task or release resources that task retains. Feature instances are shared by connections created from the same factory, so independent connections can invoke one feature concurrently; keep per-connection state isolated and release it in `Unregister`.
 
@@ -34,7 +34,7 @@ Honor the supplied cancellation token in asynchronous feature work. Connection s
 
 `EndpointIdTagFeature` sets an endpoint identity tag on received messages. Register it through the feature builder:
 
-```csharp
+```c#
 using Asv.IO;
 using R3;
 
@@ -73,4 +73,4 @@ The built-in simple formatter and JSON formatter are convenient text views. A fo
 - `src/Asv.IO/Protocol/Features/EndpointIdTag` and `Features/Broadcast`.
 - `src/Asv.IO/Protocol/Formatters`.
 
-See [Connections](IO-Connections.md) for event stages and [Serialization](IO-Serialization.md) for binary representation.
+See [Connections](io-connections.md) for event stages and [Serialization](io-serialization.md) for binary representation.

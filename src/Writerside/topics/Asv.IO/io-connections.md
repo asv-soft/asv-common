@@ -65,7 +65,7 @@ For example, a TCP client configured with
 3 seconds and an RX capacity inherited from TX. With no protocol factories
 selected, its description is:
 
-```text
+```plain text
 Transport: TCP client
 Remote address: 192.168.1.10:5760
 Protocols: None
@@ -118,7 +118,7 @@ For example, a TCP client endpoint named `tcp-client-1`, created with
 `tcp://192.168.1.10:5760?reconnect=3000&tx_queue=200` and connected from local
 address `192.168.1.20:50123`, has the following description when it has no parsers:
 
-```text
+```plain text
 Transport: TCP client
 Endpoint: tcp-client-1
 Local address: 192.168.1.20:50123
@@ -165,7 +165,7 @@ Custom implementations based directly on `ProtocolEndpoint` keep the default
 `VirtualPort` implements an endpoint rather than a configurable physical port.
 It uses the same labeled style without physical transport options:
 
-```text
+```plain text
 Transport: Virtual
 Endpoint: simulation
 Connection string: virtual://simulation
@@ -197,7 +197,7 @@ Error streams are also level-specific. Routers and ports forward RX messages, bu
 
 ## Observe A Known Endpoint
 
-```csharp
+```c#
 using Asv.IO;
 using R3;
 
@@ -240,7 +240,7 @@ Only the actual encoded bytes are passed to the transport. TCP endpoints submit 
 
 Virtual ports also honor the actual encoded length. A semaphore serializes filtering, encoding, and publication to the virtual byte stream, keeping encoder state changes in the same order as the emitted frames. If encoding or byte publication throws, `Send` reports the exception through TX errors and `LastError` without rethrowing it; subsequent sends return without publishing another frame. Filter exceptions occur outside this error handler and propagate to the caller.
 
-Direct `IDataStream` and `Stream` encoding helpers have no endpoint queue. Their caller owns synchronization and must serialize the complete encode-and-send operation when sharing a stateful encoder. See [Serialization](IO-Serialization.md) for explicit helpers and buffer lifetime requirements.
+Direct `IDataStream` and `Stream` encoding helpers have no endpoint queue. Their caller owns synchronization and must serialize the complete encode-and-send operation when sharing a stateful encoder. See [Serialization](io-serialization.md) for explicit helpers and buffer lifetime requirements.
 
 ## Startup And Disposal
 
@@ -269,4 +269,4 @@ Disposing a text or Telnet wrapper cancels the token passed to an active send; t
 - `src/Asv.IO/Protocol/Connection/Virtual/VirtualPort.cs`.
 - `src/Asv.IO/Streams/Ports/Tcp/TcpServerPort.cs`.
 
-See [Devices](IO-Devices.md) for logical identity and [Features and formatters](IO-Features.md) for processing stages.
+See [Devices](io-devices.md) for logical identity and [Features and formatters](io-features.md) for processing stages.
