@@ -30,6 +30,7 @@
     </toc-element>
     <toc-element topic="asv-modeling.md">
         <toc-element topic="modeling-tree.md"/>
+        <toc-element topic="modeling-validation.md"/>
         <toc-element topic="modeling-routed-events.md"/>
         <toc-element topic="modeling-navigation.md"/>
         <toc-element topic="modeling-layout.md"/>

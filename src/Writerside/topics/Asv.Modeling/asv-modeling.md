@@ -1,6 +1,6 @@
 # Asv.Modeling
 
-`Asv.Modeling` provides UI-independent building blocks for application models: identity, ordering, trees, focus, change tracking, routed events, navigation, layout persistence, and undo/redo. Types live in the `Asv.Modeling` namespace. The package targets the framework configured in `src/Directory.Build.props`, currently `net10.0`.
+`Asv.Modeling` provides UI-independent building blocks for application models, including identity, ordering, trees, focus, change tracking, validation, routed events, navigation, layout persistence, and undo/redo. Types live in the `Asv.Modeling` namespace. The package targets the framework configured in `src/Directory.Build.props`, currently `net10.0`.
 
 ## Installation
 
@@ -15,6 +15,7 @@ Models opt into small support interfaces and compose controllers instead of inhe
 | Task | Contracts and components | Guide |
 | --- | --- | --- |
 | Expose parent and child relationships | `ISupportParent<T>`, `ISupportChildren<T>`, `ISupportParentChange<T>` | [Tree](modeling-tree.md) |
+| Combine rules and propagate validity through a tree | `ValidationGroup`, `ValidationController<T>`, `ISupportValidation` | [Validation](modeling-validation.md) |
 | Dispatch an operation through the hierarchy | `ISupportRoutedEvents<T>`, `RoutedEventController` | [Routed events](modeling-routed-events.md) |
 | Resolve a model by a stable path and track navigation history | Navigation controllers and paths | [Navigation](modeling-navigation.md) |
 | Save and restore model state | Layout registrations, controllers, and stores | [Layout](modeling-layout.md) |
