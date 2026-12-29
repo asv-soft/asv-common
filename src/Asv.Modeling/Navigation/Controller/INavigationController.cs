@@ -3,6 +3,10 @@ using R3;
 
 namespace Asv.Modeling;
 
+/// <summary>
+/// Coordinates path-based navigation, current selection, and backward/forward history for a tree.
+/// </summary>
+/// <typeparam name="TBase">The navigable tree node type.</typeparam>
 public interface INavigationController<TBase>
 {
     /// <summary>
@@ -40,20 +44,29 @@ public interface INavigationController<TBase>
     ReactiveCommand Forward { get; }
 
     /// <summary>
-    /// Gets the currently selected (focused) <see cref="TBase"/>.
+    /// Gets the currently selected node.
     /// </summary>
     ReadOnlyReactiveProperty<TBase?> SelectedControl { get; }
 
     /// <summary>
-    /// Gets the <see cref="NavPath"/> of the currently selected control.
+    /// Gets the <see cref="NavPath"/> of the currently selected node.
     /// </summary>
     ReadOnlyReactiveProperty<NavPath> SelectedPath { get; }
 
+    /// <summary>
+    /// Resolves and selects the node at the specified root-inclusive <paramref name="navPath"/>
+    /// without modifying <see cref="BackwardStack"/> or <see cref="ForwardStack"/>.
+    /// Calls <see cref="ISupportFocus.Focus"/> when the resolved node implements <see cref="ISupportFocus"/>.
+    /// </summary>
+    /// <param name="navPath">The root-inclusive navigation path whose first segment must match the root node's ID.</param>
+    /// <param name="cancel">A cancellation token for the navigation operation.</param>
+    /// <returns>The resolved and selected target node.</returns>
     ValueTask<TBase> GoTo(NavPath navPath, CancellationToken cancel = default);
 
     /// <summary>
-    /// Forces focus change to the specified routable control.
+    /// Updates the current selection and <see cref="SelectedPath"/> directly without routing or changing history stacks.
+    /// Passing <see langword="null"/> is a no-op.
     /// </summary>
-    /// <param name="viewModel">Routable control to be set as currently focused.</param>
+    /// <param name="viewModel">The node to mark as currently selected.</param>
     void ForceSelect(TBase? viewModel);
 }

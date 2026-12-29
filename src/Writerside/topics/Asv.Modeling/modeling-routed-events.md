@@ -19,7 +19,7 @@ flowchart LR
     Handler -. can set .-> Handled["event.IsHandled = true"]
 ```
 
-`ISupportRoutedEvents<TBase>` requires parent and child access because routing is tree-based. `RoutedEventController<T>` owns the handler list for one node and decides where the event goes after local handlers run.
+`ISupportRoutedEvents<TBase>` inherits `ISupportParent<TBase>` and `ISupportChildren<TBase>` because routing is tree-based. `RoutedEventController<T>` owns the handler list for one node and decides where the event goes after local handlers run; disposing it clears its handlers so later `Rise(...)` calls do not invoke handlers or propagate further.
 
 ## Routing Strategies
 
@@ -56,7 +56,7 @@ flowchart TD
 | `Tunnel` | Current node, then descendants depth-first. | A root or subtree owner notifies the whole subtree. |
 | `Direct` | Current node only. | Local async notification without propagation. |
 
-Handlers run before propagation from the current node. If a handler sets `IsHandled = true`, routing stops and no next node receives the event.
+Handlers on the current node run sequentially in registration order before propagation. If a handler sets `IsHandled = true`, remaining handlers on the current node are skipped and routing stops (including remaining sibling branches during `Tunnel`). If a handler throws, the exception propagates to the caller and subsequent handlers and nodes do not run.
 
 ## Bubble Flow
 
@@ -81,7 +81,7 @@ sequenceDiagram
 Example event types:
 
 - `NavigateEvent<TBase>` bubbles a navigation request to the navigation controller.
-- `LoadLayoutEvent<TBase, TData>` bubbles until a layout store handler loads data.
+- `LoadLayoutEvent<TBase, TData>` bubbles to a layout manager to request saved data.
 - `SaveLayoutEvent<TBase, TData>` bubbles saved layout data toward the store owner.
 - `UndoEvent<TBase>` bubbles a published undo change into undo history.
 
@@ -103,23 +103,27 @@ sequenceDiagram
     Child->>Child: Run local handlers
 ```
 
-`RiseBroadcast()` is a convenience method for tunnel events. It validates that the event uses `RoutingStrategy.Tunnel`, finds the root with `GetRoot()`, and starts routing from there.
+`RoutedEventsMixin.Rise(...)` forwards directly to `source.Events.Rise(...)`. `RoutedEventsMixin.RiseBroadcast(...)` is a convenience method for tunnel events: it validates that the event uses `RoutingStrategy.Tunnel`, finds the root with `GetRoot()`, and starts routing from there.
 
 ## Handling Events
 
 Register handlers through `Events.Catch(...)`. The returned `IDisposable` unregisters the handler.
 
 ```c#
-var subscription = owner.Events.Catch<NavigateEvent<IViewModel>>(
+sealed class CloseRequestedEvent<T>(T sender)
+    : AsyncRoutedEvent<T>(sender, RoutingStrategy.Bubble)
+    where T : ISupportRoutedEvents<T>;
+
+var subscription = owner.Events.Catch<CloseRequestedEvent<IViewModel>>(
     async (node, e, cancel) =>
     {
-        await GoTo(e.Path);
+        await CloseAsync(node, cancel);
         e.IsHandled = true;
     }
 );
 ```
 
-Use the typed overload when the handler only cares about one event type. Use the base `RoutedEventHandler<TBase>` overload for infrastructure that needs to observe several event types.
+Use the typed overloads (`RoutedEventHandler<TBase, TEvent>` for async handlers, or `Action<TEvent>` for synchronous ones) when the handler only cares about one event type. Use the base `RoutedEventHandler<TBase>` overload for infrastructure that needs to observe several event types.
 
 ## Design Rules
 

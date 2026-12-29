@@ -14,18 +14,18 @@ Models opt into small support interfaces and compose controllers instead of inhe
 
 | Task | Contracts and components | Guide |
 | --- | --- | --- |
-| Expose parent and child relationships | `ISupportParent<T>`, `ISupportChildren<T>`, `ISupportParentChange<T>` | [Tree](modeling-tree.md) |
+| Expose parent/child relationships and track the tree root | `ISupportParent<T>`, `ISupportChildren<T>`, `ISupportParentChange<T>`, `ISupportRootTracking<TBase, TRoot>` | [Tree](modeling-tree.md) |
 | Combine rules and propagate validity through a tree | `ValidationGroup`, `ValidationController<T>`, `ISupportValidation` | [Validation](modeling-validation.md) |
-| Dispatch an operation through the hierarchy | `ISupportRoutedEvents<T>`, `RoutedEventController` | [Routed events](modeling-routed-events.md) |
-| Resolve a model by a stable path and track navigation history | Navigation controllers and paths | [Navigation](modeling-navigation.md) |
-| Save and restore model state | Layout registrations, controllers, and stores | [Layout](modeling-layout.md) |
-| Record and replay model changes | Undo controllers, handlers, histories, and stores | [Undo](modeling-undo.md) |
+| Dispatch an operation through the hierarchy | `ISupportRoutedEvents<T>`, `RoutedEventController<T>`, `AsyncRoutedEvent<T>` | [Routed events](modeling-routed-events.md) |
+| Resolve a model by a stable path and track navigation history | `NavId`, `NavPath`, `ISupportNavigation<T>`, `NavigationController<T>` | [Navigation](modeling-navigation.md) |
+| Save and restore model state | `ISupportLayout`, `ILayoutController`, `LayoutManager<T>`, `ILayoutStore` | [Layout](modeling-layout.md) |
+| Record and replay model changes | `ISupportUndo<T>`, `IUndoController`, `UndoHistory<T>`, `IUndoHistoryStore` | [Undo](modeling-undo.md) |
 
 ## Small support contracts
 
 | Contract | Meaning | Application responsibility |
 | --- | --- | --- |
-| `ISupportId<TId>` | Exposes a read-only `Id`. | Choose an identity stable enough for the model's lifetime and persistence needs. |
+| `ISupportId<TId>` | Exposes a read-only `Id`; combine with `ISupportParent<T>` and `SupportIdMixin` to derive ancestor ID paths. | Choose an identity stable enough for the model's lifetime and persistence needs. |
 | `ISupportOrder` | Exposes integer `Order`; its `Comparer.Instance` compares ascending values, placing null before non-null. | Assign order values and decide how equal values are ordered. |
 | `ISupportFocus` | Exposes `Focus()`. | Implement what focus means; the interface itself does not store focus state or select a UI control. |
 | `ISupportChangeTracking` | Exposes `ReadOnlyReactiveProperty<bool> HasChanges`. | Maintain the state and define when saving resets it. |
@@ -42,6 +42,8 @@ public sealed class DocumentIdentity(string id, int order)
     public int Order { get; } = order;
 }
 ```
+
+For `ObservableCollections` and `ISynchronizedView` lifecycle helpers (such as `PopulateTo`, `DisposeMany`, and `ClearWithItemsDispose`), see `ObservableMixin` in `src/Asv.Modeling`.
 
 ## Integration order
 

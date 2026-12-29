@@ -2,12 +2,20 @@ using Asv.Common;
 
 namespace Asv.Modeling;
 
+/// <summary>
+/// Default implementation of <see cref="IRoutedEventController{TBase}"/> for a tree node.
+/// </summary>
+/// <typeparam name="T">The tree node type.</typeparam>
+/// <param name="owner">The node that owns this controller.</param>
 public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRoutedEventController<T>
     where T : ISupportRoutedEvents<T>
 {
     private RoutedEventHandler<T>? _routedEventHandler;
+
+    /// <inheritdoc />
     public T Owner => owner;
 
+    /// <inheritdoc />
     public async ValueTask Rise(AsyncRoutedEvent<T> routedEvent, CancellationToken cancel = default)
     {
         ArgumentNullException.ThrowIfNull(routedEvent);
@@ -60,6 +68,7 @@ public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRouted
         }
     }
 
+    /// <inheritdoc />
     public IDisposable Catch<TEvent>(RoutedEventHandler<T, TEvent> handler)
         where TEvent : AsyncRoutedEvent<T>
     {
@@ -76,6 +85,7 @@ public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRouted
         }
     }
 
+    /// <inheritdoc />
     public IDisposable Catch<TEvent>(Action<TEvent> handler)
         where TEvent : AsyncRoutedEvent<T>
     {
@@ -93,6 +103,7 @@ public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRouted
         }
     }
 
+    /// <inheritdoc />
     public IDisposable Catch(RoutedEventHandler<T> handler)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -110,6 +121,10 @@ public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRouted
         _routedEventHandler -= handler;
     }
 
+    /// <summary>
+    /// Clears registered routed event handlers and releases managed resources.
+    /// </summary>
+    /// <param name="disposing"><see langword="true"/> to release managed resources.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -120,6 +135,9 @@ public class RoutedEventController<T>(T owner) : AsyncDisposableOnceBag, IRouted
         base.Dispose(disposing);
     }
 
+    /// <summary>
+    /// Asynchronously clears registered routed event handlers and releases managed resources.
+    /// </summary>
     protected override async ValueTask DisposeAsyncCore()
     {
         _routedEventHandler = null;

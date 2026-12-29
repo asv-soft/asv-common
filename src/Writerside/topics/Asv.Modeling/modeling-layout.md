@@ -21,14 +21,14 @@ flowchart LR
 | Type | Responsibility |
 | --- | --- |
 | `ISupportLayout` | Exposes the node's layout controller. |
-| `ILayoutController` | Registers typed values and explicitly loads all registrations on that controller. |
+| `ILayoutController`, `LayoutController<TBase>` | Registers typed values and explicitly loads all registrations on that controller. |
 | `ILayoutSink<TData>` | Loads or saves one registered value; disposal unregisters it. |
 | `LoadLayoutCallback<TData>` | Applies a loaded value and receives a cancellation token. |
-| `LoadLayoutEvent<TBase, TData>` | Requests a value through a bubble event and reports whether it was loaded. |
-| `SaveLayoutEvent<TBase, TData>` | Publishes a typed value through a bubble event. |
+| `LoadLayoutEvent<TBase>`, `LoadLayoutEvent<TBase, TData>` | Bubble events for requesting a layout value; the non-`TData` base class exposes `LayoutId`, `UntypedLayoutData`, and `IsLoaded` for generic handlers. |
+| `SaveLayoutEvent<TBase>`, `SaveLayoutEvent<TBase, TData>` | Bubble events for publishing a layout value; the non-`TData` base class exposes `LayoutId` and `UntypedLayoutData`. |
 | `ISupportLayoutManager<TBase>` | Exposes the manager responsible for a tree's layout state. |
-| `ILayoutManager<TBase>` | Connects the tree's events to a store. |
-| `ILayoutStore` | Stores values by `NavPath` and layout ID and flushes pending changes. |
+| `ILayoutManager<TBase>`, `LayoutManager<TBase>` | Connects the tree's layout events to an `ILayoutStore` and owns the store's lifetime. |
+| `ILayoutStore`, `JsonTokenLayoutStore`, `NullLayoutStore` | Stores values by `NavPath` and layout ID and flushes pending changes. |
 
 `LayoutController<TBase>` requires an owner that supports routed events and `INotifyPropertyChanged`. The controller does not infer properties from notifications: the application still registers load callbacks and decides when to save.
 
@@ -73,7 +73,7 @@ static async ValueTask SaveAndRestoreWidthAsync(
 }
 ```
 
-The synchronous `Action<TData>` callback overload is a convenience wrapper. Use the `LoadLayoutCallback<TData>` overload when applying a value requires asynchronous work.
+The synchronous `Action<TData>` callback overload (provided by `LayoutControllerMixin`, alongside trigger-based `Register` and `LoadWhenRootAttached`) is a convenience wrapper. Use the `LoadLayoutCallback<TData>` overload when applying a value requires asynchronous work.
 
 `LoadAllAsync` loads registrations belonging to that controller, sequentially from a snapshot of its registration collection. It does not walk child nodes. Each participating child needs its own load call or root-attachment subscription.
 
@@ -166,7 +166,7 @@ Dispose the returned subscription with the node. Ensure the manager exists befor
 
 `NullLayoutStore.Instance` ignores saves, never returns loaded data, and makes `Flush` and disposal no-ops. It is useful when persistence is intentionally disabled.
 
-`JsonTokenLayoutStore` keeps serialized `JToken` snapshots in memory and writes one human-readable `layout.json` file under the supplied storage directory.
+`JsonTokenLayoutStore` keeps serialized `JsonTokenLayoutSnapshot` entries (backed by `JToken`) in memory and writes one human-readable `layout.json` file under the supplied storage directory.
 
 ```c#
 using Asv.Modeling;

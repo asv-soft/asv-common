@@ -83,6 +83,10 @@ public sealed class UndoController<TBase> : AsyncDisposableOnce, IUndoController
         );
     }
 
+    /// <summary>
+    /// Disposes the event subscription, active registrations, and internal change stream.
+    /// </summary>
+    /// <param name="disposing"><see langword="true"/> to release managed resources.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -99,6 +103,9 @@ public sealed class UndoController<TBase> : AsyncDisposableOnce, IUndoController
         base.Dispose(disposing);
     }
 
+    /// <summary>
+    /// Asynchronously disposes the event subscription, active registrations, and internal change stream.
+    /// </summary>
     protected override async ValueTask DisposeAsyncCore()
     {
         _subscription.Dispose();
