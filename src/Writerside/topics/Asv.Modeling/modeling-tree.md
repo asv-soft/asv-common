@@ -4,7 +4,7 @@ The tree layer is the structural foundation of `Asv.Modeling`. It gives model ob
 
 The main idea is deliberately small: a node does not need a heavy base class to participate in the model tree. It only needs to expose its parent, expose its children, and notify when its parent changes. Higher-level features such as routed events, navigation, layout, and undo build on top of that structure.
 
-## Core Contracts
+## Core Types
 
 ```mermaid
 flowchart LR
@@ -13,21 +13,27 @@ flowchart LR
     ParentChange["ISupportParentChange&lt;TBase&gt;<br/>SetParent(parent)<br/>ParentChanged"]
     Routed["ISupportRoutedEvents&lt;TBase&gt;<br/>Events"]
     RootTracking["ISupportRootTracking&lt;TBase, TRoot&gt;<br/>RootTracking"]
+    RootInterface["IRootTrackingController&lt;TRoot&gt;<br/>Root, Attached, Detached"]
+    RootController["RootTrackingController&lt;TBase, TRoot&gt;"]
 
     ParentChange --> Parent
     Routed --> Parent
     Routed --> Children
-    RootTracking --> ParentChange
-    RootTracking --> Routed
+    RootTracking --> RootInterface
+    RootController --> RootInterface
+    RootController -. requires .-> ParentChange
+    RootController -. requires .-> Routed
+    RootController -. requires .-> RootTracking
 ```
 
-| Contract | Responsibility |
+| Type | Responsibility |
 | --- | --- |
-| `ISupportParent<TBase>` | Exposes the current parent or `null` for a root/detached node. |
+| `ISupportParent<TBase>` | Exposes the current parent or `null` for a root or detached node. |
 | `ISupportChildren<TBase>` | Enumerates direct children. |
 | `ISupportParentChange<TBase>` | Allows parent changes and publishes `ParentChanged`. |
 | `ISupportRoutedEvents<TBase>` | Combines tree access with routed event dispatch. |
-| `ISupportRootTracking<TBase, TRoot>` | Exposes a controller that tracks the current root. |
+| `ISupportRootTracking<TBase, TRoot>` | Exposes `IRootTrackingController<TRoot>` on a node (requires only `TRoot : TBase`). |
+| `IRootTrackingController<TRoot>`, `RootTrackingController<TBase, TRoot>` | Tracks reactive `Root`, `Attached`, `Detached`, and `ExecuteWhenRootAttached(...)`; the default controller requires `ISupportParentChange<TBase>`, `ISupportRoutedEvents<TBase>`, and `ISupportRootTracking<TBase, TRoot>`. |
 
 The contracts stay separate so a type can opt into only the tree behaviors it needs.
 
@@ -78,7 +84,14 @@ flowchart BT
 
 `GetRoot()` walks `Parent` until it finds the topmost node. `GetHierarchyFromRoot()` returns the path from the root to the current node.
 
-There are also `SetParent(...)` helpers for `IObservableCollection<TModel>` and `ISynchronizedView<TModel, TView>`. They assign the parent to existing items and keep parent references synchronized when items are added or removed.
+There are also `SetParent(...)` helpers for `IObservableCollection<TModel>` and `ISynchronizedView<TModel, TView>` (including a fluent `CompositeDisposable` overload on `ISynchronizedView`). They assign the parent to existing items and keep parent references synchronized when items are added or removed.
+
+When tree nodes also implement `ISupportId<TId>`, `SupportIdMixin` builds ID paths from the parent chain:
+
+- `GetPathFromRoot<T, TId>()` returns IDs ordered from the topmost root down to the node.
+- `GetPathFrom<T, TId>(parent)` returns IDs relative to a specific ancestor, excluding that ancestor's ID (returning an empty sequence when called on the ancestor itself, and throwing if the ancestor is not reachable).
+
+[Navigation](modeling-navigation.md), [Layout](modeling-layout.md), and [Undo](modeling-undo.md) use `SupportIdMixin` to derive `NavPath` addresses from the tree.
 
 ## Root Tracking
 
@@ -107,9 +120,9 @@ flowchart TD
     Detached --> RootProperty
 ```
 
-The controller listens to `ParentChanged` and raises tunnel routed events:
+The controller listens to `ParentChanged`, evaluates the initial `Parent` during construction, and raises tunnel routed events:
 
-- `RootAttachedEvent<TBase, TRoot>` when the owner is the root, the parent is the root, or the parent already knows a root.
+- `RootAttachedEvent<TBase, TRoot>` when the owner is the root, the parent is the root, or the parent already knows a root. If the owner is itself `TRoot` and already has a non-null parent, the controller throws `InvalidOperationException`.
 - `RootDetachedEvent<TBase>` when no root can be resolved.
 
 Because these events tunnel through descendants, an existing subtree can be attached later and every node in that subtree receives the same root update.
@@ -143,8 +156,8 @@ This is the behavior covered by root tracking tests:
 `IRootTrackingController<TRoot>` exposes a reactive `Root` property and convenience streams:
 
 - `Attached` emits non-null root values.
-- `Detached` emits when the root becomes `null`.
-- `ExecuteWhenRootAttached(...)` runs immediately if a root already exists and again on future attachments.
+- `Detached` emits when the node has no root (`null`).
+- `ExecuteWhenRootAttached(...)` runs immediately if a root already exists and again on future attachments (supports both synchronous and asynchronous callbacks).
 
 ```c#
 using var subscription = node.RootTracking.ExecuteWhenRootAttached(

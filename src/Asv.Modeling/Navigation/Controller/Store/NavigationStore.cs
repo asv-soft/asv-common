@@ -4,6 +4,10 @@ using ZLogger;
 
 namespace Asv.Modeling;
 
+/// <summary>
+/// File-based <see cref="INavigationStore"/> that persists forward and backward stacks as line-delimited
+/// <see cref="NavPath"/> entries in <c>navigation.forward.txt</c> and <c>navigation.backward.txt</c>.
+/// </summary>
 public class NavigationStore : INavigationStore
 {
     private const string ForwardFile = "navigation.forward.txt";
@@ -11,6 +15,11 @@ public class NavigationStore : INavigationStore
     private readonly string _storageDirectory;
     private readonly ILogger _logger;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NavigationStore"/> class and ensures the storage directory exists.
+    /// </summary>
+    /// <param name="storageDirectory">The directory used to store navigation history files.</param>
+    /// <param name="logger">Optional logger for diagnostics and invalid history lines.</param>
     public NavigationStore(string storageDirectory, ILogger? logger = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(storageDirectory);
@@ -20,6 +29,7 @@ public class NavigationStore : INavigationStore
         EnsureStorageDirectory();
     }
 
+    /// <inheritdoc />
     public void Load(Action<NavPath> addForward, Action<NavPath> addBackward)
     {
         ArgumentNullException.ThrowIfNull(addForward);
@@ -29,6 +39,7 @@ public class NavigationStore : INavigationStore
         LoadStack(GetBackwardFilePath(), addBackward);
     }
 
+    /// <inheritdoc />
     public void Save(IEnumerable<NavPath> forward, IEnumerable<NavPath> backward)
     {
         ArgumentNullException.ThrowIfNull(forward);

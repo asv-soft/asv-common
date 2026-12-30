@@ -160,6 +160,10 @@ public class UndoHistory<TBase> : AsyncDisposableOnceBag, IUndoHistory<TBase>
         await GetSaveTail().WaitAsync(cancel).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Synchronously waits for pending background saves, persists undo/redo stacks to the store, and disposes owned resources.
+    /// </summary>
+    /// <param name="disposing"><see langword="true"/> to release managed resources.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -171,6 +175,9 @@ public class UndoHistory<TBase> : AsyncDisposableOnceBag, IUndoHistory<TBase>
         base.Dispose(disposing);
     }
 
+    /// <summary>
+    /// Awaits pending background saves, persists undo/redo stacks to the store, and disposes owned resources.
+    /// </summary>
     protected override async ValueTask DisposeAsyncCore()
     {
         await FlushPendingSaves();

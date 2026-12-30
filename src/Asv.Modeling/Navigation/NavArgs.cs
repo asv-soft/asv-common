@@ -5,13 +5,33 @@ using System.Web;
 
 namespace Asv.Modeling;
 
+/// <summary>
+/// Represents an ordered collection of key/value arguments attached to a <see cref="NavId"/>.
+/// Stored values are unencoded; values are URL-encoded by <see cref="ToString"/> and decoded by <see cref="Parse"/>.
+/// Keys and values are compared case-sensitively (<see cref="StringComparison.Ordinal"/>) and in order.
+/// </summary>
 public readonly partial struct NavArgs
     : IEquatable<NavArgs>,
         IEnumerable<KeyValuePair<string, string?>>
 {
+    /// <summary>
+    /// The character separating a key from its value (<c>=</c>).
+    /// </summary>
     public const char ArgSeparator = '=';
+
+    /// <summary>
+    /// The character separating key/value pairs (<c>&amp;</c>).
+    /// </summary>
     public const char KeyValueSeparator = '&';
+
+    /// <summary>
+    /// The regular expression that every argument key must match.
+    /// </summary>
     public const string ArgKeyRegexString = "^[a-zA-Z0-9_-]+$";
+
+    /// <summary>
+    /// Gets an empty <see cref="NavArgs"/> instance.
+    /// </summary>
     public static NavArgs Empty => default;
 
     [GeneratedRegex(ArgKeyRegexString, RegexOptions.Compiled)]
@@ -21,11 +41,19 @@ public readonly partial struct NavArgs
 
     private readonly KeyValuePair<string, string?>[]? _items;
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="NavArgs"/> from key/value pairs.
+    /// </summary>
+    /// <param name="args">The ordered key/value arguments.</param>
     public NavArgs(params KeyValuePair<string, string?>[] args)
     {
         _items = args is { Length: > 0 } ? Normalize(args) : null;
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="NavArgs"/> from key/value tuples.
+    /// </summary>
+    /// <param name="args">The ordered key/value argument tuples.</param>
     public NavArgs(params (string Key, string? Value)[] args)
     {
         if (args.Length == 0)
@@ -44,6 +72,10 @@ public readonly partial struct NavArgs
         _items = result;
     }
 
+    /// <summary>
+    /// Initializes a new instance of <see cref="NavArgs"/> from an enumerable of key/value pairs.
+    /// </summary>
+    /// <param name="args">The ordered key/value arguments.</param>
     public NavArgs(params IEnumerable<KeyValuePair<string, string?>> args)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -54,12 +86,29 @@ public readonly partial struct NavArgs
         }
     }
 
+    /// <summary>
+    /// Gets the number of key/value arguments.
+    /// </summary>
     public int Count => _items?.Length ?? 0;
 
+    /// <summary>
+    /// Gets a value indicating whether this instance contains no arguments.
+    /// </summary>
     public bool IsEmpty => Count == 0;
 
+    /// <summary>
+    /// Gets the key/value argument at the specified zero-based index.
+    /// </summary>
+    /// <param name="index">The zero-based argument index.</param>
+    /// <returns>The key/value pair at <paramref name="index"/>.</returns>
     public KeyValuePair<string, string?> this[int index] => (_items ?? [])[index];
 
+    /// <summary>
+    /// Gets the first argument value matching <paramref name="key"/> using ordinal comparison,
+    /// or <see langword="null"/> if not found.
+    /// </summary>
+    /// <param name="key">The argument key to look up.</param>
+    /// <returns>The matching argument value, or <see langword="null"/> if absent.</returns>
     public string? this[string key]
     {
         get
@@ -83,6 +132,12 @@ public readonly partial struct NavArgs
         }
     }
 
+    /// <summary>
+    /// Parses a query-formatted argument string (<c>key1=val1&amp;key2=val2</c>) with URL-decoded values.
+    /// </summary>
+    /// <param name="value">The formatted argument string, or <see langword="null"/>/whitespace for <see cref="Empty"/>.</param>
+    /// <returns>The parsed <see cref="NavArgs"/>.</returns>
+    /// <exception cref="ArgumentException">An argument segment is malformed or its key does not match <see cref="ArgKeyRegexString"/>.</exception>
     public static NavArgs Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -113,6 +168,7 @@ public readonly partial struct NavArgs
         return new NavArgs(result);
     }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         if (IsEmpty)
@@ -137,6 +193,7 @@ public readonly partial struct NavArgs
         return sb.ToString();
     }
 
+    /// <inheritdoc />
     public bool Equals(NavArgs other)
     {
         if (Count != other.Count)
@@ -162,8 +219,10 @@ public readonly partial struct NavArgs
         return true;
     }
 
+    /// <inheritdoc />
     public override bool Equals(object? obj) => obj is NavArgs other && Equals(other);
 
+    /// <inheritdoc />
     public override int GetHashCode()
     {
         var hash = default(HashCode);
@@ -181,12 +240,23 @@ public readonly partial struct NavArgs
         return hash.ToHashCode();
     }
 
+    /// <summary>
+    /// Determines whether two <see cref="NavArgs"/> values are equal.
+    /// </summary>
     public static bool operator ==(NavArgs left, NavArgs right) => left.Equals(right);
 
+    /// <summary>
+    /// Determines whether two <see cref="NavArgs"/> values are not equal.
+    /// </summary>
     public static bool operator !=(NavArgs left, NavArgs right) => !left.Equals(right);
 
+    /// <summary>
+    /// Explicitly parses a string into <see cref="NavArgs"/> using <see cref="Parse"/>.
+    /// </summary>
+    /// <param name="value">The formatted argument string.</param>
     public static explicit operator NavArgs(string? value) => Parse(value);
 
+    /// <inheritdoc />
     public IEnumerator<KeyValuePair<string, string?>> GetEnumerator() =>
         (
             (_items ?? Array.Empty<KeyValuePair<string, string?>>())

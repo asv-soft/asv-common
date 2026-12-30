@@ -63,6 +63,10 @@ public sealed class LayoutController<TBase> : AsyncDisposableOnce, ILayoutContro
         }
     }
 
+    /// <summary>
+    /// Disposes and clears all registered layout entries.
+    /// </summary>
+    /// <param name="disposing"><see langword="true"/> to release managed resources.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -77,6 +81,9 @@ public sealed class LayoutController<TBase> : AsyncDisposableOnce, ILayoutContro
         base.Dispose(disposing);
     }
 
+    /// <summary>
+    /// Asynchronously disposes and clears all registered layout entries.
+    /// </summary>
     protected override async ValueTask DisposeAsyncCore()
     {
         foreach (var registration in _registration.Values.ToArray())

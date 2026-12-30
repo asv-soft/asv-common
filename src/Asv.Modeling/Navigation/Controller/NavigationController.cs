@@ -4,6 +4,11 @@ using R3;
 
 namespace Asv.Modeling;
 
+/// <summary>
+/// Default implementation of <see cref="INavigationController{TBase}"/> that handles bubbled
+/// <see cref="NavigateEvent{TBase}"/> requests and persists history through an <see cref="INavigationStore"/>.
+/// </summary>
+/// <typeparam name="TBase">The navigable and routed tree node type.</typeparam>
 public class NavigationController<TBase> : AsyncDisposableOnce, INavigationController<TBase>
     where TBase : ISupportNavigation<TBase>, ISupportRoutedEvents<TBase>
 {
@@ -15,6 +20,12 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
     private readonly ObservableStack<NavPath> _forwardStack = new();
     private readonly IDisposable _disposeIt;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="NavigationController{TBase}"/> class,
+    /// selecting <paramref name="owner"/> and loading saved stacks from <paramref name="store"/>.
+    /// </summary>
+    /// <param name="owner">The root node of the navigation tree.</param>
+    /// <param name="store">The store used to load and persist navigation history stacks.</param>
     public NavigationController(TBase owner, INavigationStore store)
     {
         _owner = owner;
@@ -64,8 +75,10 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         _forwardStack.Clear();
     }
 
+    /// <inheritdoc />
     public IObservableCollection<NavPath> BackwardStack => _backwardStack;
 
+    /// <inheritdoc />
     public async ValueTask BackwardAsync(CancellationToken cancel = default)
     {
         if (_backwardStack.TryPop(out var path) == false)
@@ -89,9 +102,13 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         }
     }
 
+    /// <inheritdoc />
     public ReactiveCommand Backward { get; }
+
+    /// <inheritdoc />
     public IObservableCollection<NavPath> ForwardStack => _forwardStack;
 
+    /// <inheritdoc />
     public async ValueTask ForwardAsync(CancellationToken cancel = default)
     {
         if (_forwardStack.TryPop(out var path) == false)
@@ -115,6 +132,7 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         }
     }
 
+    /// <inheritdoc />
     public async ValueTask<TBase> GoTo(NavPath navPath, CancellationToken cancel = default)
     {
         if (navPath.Count == 0)
@@ -142,8 +160,10 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         return next;
     }
 
+    /// <inheritdoc />
     public ReactiveCommand Forward { get; }
 
+    /// <inheritdoc />
     public void ForceSelect(TBase? viewModel)
     {
         if (viewModel == null)
@@ -154,11 +174,18 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         _selectedPath.Value = new NavPath(viewModel.GetPathFromRoot<TBase, NavId>());
     }
 
+    /// <inheritdoc />
     public ReadOnlyReactiveProperty<TBase?> SelectedControl => _selectedControl;
+
+    /// <inheritdoc />
     public ReadOnlyReactiveProperty<NavPath> SelectedPath => _selectedPath;
 
     #region Dispose
 
+    /// <summary>
+    /// Disposes internal subscriptions and commands, saves navigation stacks to the store, and clears them.
+    /// </summary>
+    /// <param name="disposing"><see langword="true"/> to release managed resources.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
@@ -172,6 +199,9 @@ public class NavigationController<TBase> : AsyncDisposableOnce, INavigationContr
         base.Dispose(disposing);
     }
 
+    /// <summary>
+    /// Asynchronously disposes internal subscriptions and commands, saves navigation stacks to the store, and clears them.
+    /// </summary>
     protected override async ValueTask DisposeAsyncCore()
     {
         if (_disposeIt is IAsyncDisposable disposeItAsyncDisposable)

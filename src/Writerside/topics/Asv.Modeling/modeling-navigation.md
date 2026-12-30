@@ -28,17 +28,20 @@ flowchart LR
 
 | Type | Responsibility |
 | --- | --- |
-| `NavId` | Stable segment identifier with a type id and optional URL-encoded args. |
+| `NavId` | Stable segment identifier with a type ID and optional URL-encoded `NavArgs`. |
 | `NavArgs` | Ordered key/value arguments used inside a `NavId`. |
 | `NavPath` | Ordered path of `NavId` segments from root to target. |
-| `ISupportNavigation<TBase>` | Exposes `Id` and resolves a direct child by `NavId`. |
-| `NavigateEvent<TBase>` | Bubbles a navigation request to the root controller. |
-| `INavigationController<TBase>` | Maintains selected node, selected path, and backward/forward history. |
-| `INavigationStore` | Persists backward and forward stacks. |
+| `ISupportNavigation<TBase>` | Inherits `ISupportId<NavId>` and resolves a direct child by `NavId`. |
+| `INavigationRoot<TBase>` | Exposes `INavigationController<TBase> Navigation` on a navigation tree root. |
+| `NavigateEvent<TBase>` | Bubbles a navigation request (`Path`) toward the root controller. |
+| `INavigationController<TBase>`, `NavigationController<TBase>` | Maintains selected node, selected path, `GoTo(...)`, `ForceSelect(...)`, and backward/forward history; the default controller requires `ISupportNavigation<TBase>` and `ISupportRoutedEvents<TBase>`. |
+| `INavigationStore`, `NavigationStore` | Persists backward and forward navigation stacks (default implementation writes `navigation.forward.txt` and `navigation.backward.txt`). |
 
 ## Identifiers And Paths
 
-`NavId` is the stable address of one node level. The `TypeId` allows letters, digits, `.`, `_`, and `-`. Optional args are encoded after `?`.
+`NavId` is the stable address of one node level. The `TypeId` allows letters, digits, `.`, `_`, and `-`, and equality compares `TypeId` case-insensitively (`OrdinalIgnoreCase`). Optional `NavArgs` are encoded after `?`.
+
+`NavArgs` stores ordered key/value pairs separated by `&` and `=`, with keys restricted to letters, digits, `_`, and `-`. Unlike `NavId.TypeId`, `NavArgs` equality is case-sensitive (`Ordinal`) and order-sensitive.
 
 ```plain text
 file.item?path=C%3A%5CTemp%5CMy+File.txt
@@ -63,7 +66,7 @@ flowchart LR
     File -. segment .-> Path
 ```
 
-Use `NavId.GenerateByHash(...)` when a stable identifier must be derived from domain data. Use `NavId.GenerateRandomAsString(...)` only when persistence and restore do not require deterministic ids.
+Use `NavId.GenerateByHash(...)` (or `GenerateByHashAsString(...)`) when a stable identifier must be derived from domain data. Use `NavId.GenerateRandomAsString(...)` only when persistence and restore do not require deterministic IDs.
 
 ## Resolving A Path
 
@@ -71,12 +74,13 @@ Navigation resolution is incremental. The controller starts from its owner root 
 
 ```mermaid
 sequenceDiagram
+    participant Caller
     participant Controller as NavigationController
     participant Root
     participant Folder
     participant File
 
-    Controller->>Root: GoTo(root/folder/file)
+    Caller->>Controller: GoTo(root/folder/file)
     Controller->>Root: validate first segment is root.Id
     Controller->>Root: Navigate(folder)
     Root-->>Controller: Folder
@@ -85,9 +89,9 @@ sequenceDiagram
     Controller->>Controller: ForceSelect(File)
 ```
 
-`NavigationMixin.NavigateByPath(...)` provides the same step-by-step path resolution for any `ISupportNavigation<TBase>` node.
+`NavigationController<TBase>.GoTo(...)` expects a **root-inclusive** path whose first segment matches the controller owner's `Id` (throwing `ArgumentException` if the path is empty or starts with another ID), resolves segments starting from index `1`, calls `ForceSelect(...)`, and calls `Focus()` when the selected node implements `ISupportFocus`.
 
-`NavigationController.GoTo(...)` also calls `Focus()` when the selected node implements `ISupportFocus`.
+`NavigationMixin.NavigateByPath(...)` resolves a **relative** path from any `ISupportNavigation<TBase>` node: it returns the starting node when `path` is empty, and passes each segment starting at index `0` to `Navigate(...)`. Features such as [Undo](modeling-undo.md) use `NavigateByPath(...)` with paths produced by `SupportIdMixin.GetPathFrom(...)`.
 
 ## Routed Navigation Request
 
@@ -131,7 +135,9 @@ flowchart TD
     ForwardAsync -->|"GoTo(next)"| Current
 ```
 
-When direct navigation succeeds, the previous selected path is pushed to `BackwardStack` and `ForwardStack` is cleared. When `BackwardAsync()` or `ForwardAsync()` fails, the popped path is pushed back to avoid losing history state.
+When a routed `NavigateEvent<TBase>` succeeds, the previous non-empty `SelectedPath` is pushed to `BackwardStack` and `ForwardStack` is cleared. Calling `GoTo(...)` directly resolves and selects the target without modifying either stack (because `BackwardAsync()` and `ForwardAsync()` use `GoTo(...)` internally). When `BackwardAsync()` or `ForwardAsync()` fails, the popped path is pushed back to avoid losing history state.
+
+On construction, `NavigationController<TBase>` selects its owner via `ForceSelect(owner)` and loads saved stacks from `INavigationStore`. `ForceSelect(node)` updates `SelectedControl` and computes `SelectedPath` using `GetPathFromRoot`; passing `null` is a no-op.
 
 `Backward` and `Forward` are `ReactiveCommand` instances. Their `CanExecute` state follows the matching stack count.
 
@@ -152,13 +158,13 @@ flowchart LR
     BackwardFile --> PathLine
 ```
 
-On load, invalid or empty lines are skipped. On dispose, `NavigationController` saves both stacks and clears them.
+On load, invalid or empty lines are skipped. On dispose, `NavigationController<TBase>` saves both stacks and clears them.
 
 ## Design Rules
 
 - Keep `NavId` stable for nodes that need navigation history, layout, or undo restore.
 - Make `Navigate(id)` resolve direct children only; path traversal is handled by the controller/mixin.
-- Ensure controller paths start with the controller root id.
+- Ensure controller paths start with the controller root ID.
 - Raise `NavigateEvent<TBase>` for decoupled navigation requests.
 - Use `ForceSelect(...)` only when selection changed outside normal navigation flow.
 - Persist navigation stacks only when restoring back/forward state is useful for the user.
